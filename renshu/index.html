@@ -153,11 +153,14 @@ function speakTTS(text, g, tok){ return new Promise(res => {
 function playOne(file, text, g, tok){ return new Promise(res => {
   if (tok !== playToken) return res();
   if (!file || missing.has(file)) return speakTTS(text, g, tok).then(res);
-  const a = new Audio("audio/" + file); curAudio = a;
+  const a = new Audio("audio/" + file); curAudio = a; let fb = false;
+  const fall = () => { if (fb) return; fb = true; missing.add(file); speakTTS(text, g, tok).then(res); };
   a.onended = () => res();
-  a.onerror = () => { missing.add(file); speakTTS(text, g, tok).then(res); };
-  a.play().catch(() => { missing.add(file); speakTTS(text, g, tok).then(res); });
+  a.onerror = fall;
+  a.play().catch(fall);
 }); }
+/* 本番と同じく、問題の前に「No. 1」などと読む（音声ファイル no1.mp3〜があればそれを使う） */
+function noCall(){ const n = (S.n || 0) + 1; return ["no" + n + ".mp3", "No. " + n + ".", "m", 500]; }
 async function playSeq(list){ stopAll(); const tok = playToken;
   for (const [file, text, g, gap] of list){ if (tok !== playToken) return; await playOne(file, text, g, tok); await new Promise(r => setTimeout(r, gap ?? 450)); } }
 
@@ -256,7 +259,7 @@ const praise = () => ["いいね！", "正解！", "ナイス！", "その調子
 // L2 会話の返事
 function showL2(it){
   const order = shuffle([0, 1, 2]);
-  const seq = () => [[it.id + "_a.mp3", it.a, it.v, 700], ...order.map((k, j) => [it.id + "_" + (k + 1) + ".mp3", it.o[k], other(it.v), 500])];
+  const seq = () => [noCall(), [it.id + "_a.mp3", it.a, it.v, 700], ...order.flatMap((k, j) => [["n" + (j + 1) + ".mp3", String(j + 1) + ".", "m", 250], [it.id + "_" + (k + 1) + ".mp3", it.o[k], other(it.v), 600]])];
   let txt = false;
   const render = () => {
     $("#ops").innerHTML = order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${txt ? esc(it.o[k]) : "（🔊 " + (j + 1) + "番の返事）"}</span></button>`).join("");
@@ -291,8 +294,8 @@ function showL2(it){
 function showL3(it){
   const isTalk = !!it.d;
   const seq = () => isTalk
-    ? [...it.d.map((l, j) => [it.id + "_" + (j + 1) + ".mp3", l[1], l[0], 350]), [it.id + "_q.mp3", "Question. " + it.q, "f", 300]]
-    : [[it.id + "_s.mp3", it.s, it.v, 600], [it.id + "_q.mp3", "Question. " + it.q, other(it.v), 300]];
+    ? [noCall(), ...it.d.map((l, j) => [it.id + "_" + (j + 1) + ".mp3", l[1], l[0], 350]), [it.id + "_q.mp3", "Question. " + it.q, "f", 300]]
+    : [noCall(), [it.id + "_s.mp3", it.s, it.v, 600], [it.id + "_q.mp3", "Question. " + it.q, other(it.v), 300]];
   const order = shuffle([0, 1, 2, 3]);
   app.innerHTML = header() + `<div class="card"><p class="qtext">${isTalk ? "会話" : "英語の話"}と質問を聞いて、答えを選ぼう。</p>
   <div class="row" style="margin-top:8px"><button class="play" id="pl">🔊 もう一度聞く</button><button id="sq">質問の文を見る</button></div>
