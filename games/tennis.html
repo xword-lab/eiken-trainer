@@ -158,14 +158,16 @@ function end(){
   <p style="text-align:center"><a href="../renshu/index.html">📝 練習してコインをためる</a></p>`;
   document.getElementById("ag").onclick = () => game();
 }
-app.innerHTML = `<div class="card"><div class="big">🎾 英語ラリー</div>
+app.innerHTML = `<div class="card"><div class="big">🎾 英語ラリー</div><img src="../img/games/tennis.webp" alt="" onerror="this.remove()" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;margin:10px 0">
+${loadG() ? `<p style="text-align:center"><button class="btn" id="re">▶ 続きから（${loadG().p[0]}－${loadG().p[1]}・${loadG().team}）</button></p>` : ""}
+<p style="text-align:center"><button class="btn ${loadG() ? "dark" : ""}" id="go">${loadG() ? "新しい試合をはじめる" : "試合開始！"}</button></p>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">📖 ルールとシーズン</summary>
 <p><b>シーズン戦：6人に勝って優勝をめざせ！</b>（${ET_SEASON.lapName("tennis")}）</p><div>${ET_SEASON.ladder("tennis")}</div><p>次の相手：<b>${ET_SEASON.team("tennis")}</b></p>
 ${ET_SEASON.titles("tennis").length ? `<p>称号：${ET_SEASON.titles("tennis").join("　")}</p>` : ""}
 <p>ボールがネットをこえたら、英語が出る。<b>正しい答えのボタン</b>で打ち返そう。ボタンの場所（左・センター・右）に打つよ。</p>
 <p><b>早く答えるほど強いショット</b>、<b>左右の角</b>ほど相手はとりにくい。<b>右に走らせて、空いた左に決める</b>と「オープンコート！」で、もっと決まりやすい。まちがえる・間に合わないとミス。ラリーが続くほど、球は速くなる！</p>
 <p><b>決めた一球は、時間がゆっくりになって、ボールが光の線を引く！</b>勝つほど、相手が左右にふってくる。</p><p class="sub">5点先取。<b>🪙 3ポイントごとに10コイン</b>（毎日さいしょの3ポイントは無料）。コインがなくなったら試合はストップ、記録は残るので続きから！</p>
-${loadG() ? `<p style="text-align:center"><button class="btn" id="re">▶ 続きから（${loadG().p[0]}－${loadG().p[1]}・${loadG().team}）</button></p>` : ""}
-<p style="text-align:center"><button class="btn ${loadG() ? "dark" : ""}" id="go">${loadG() ? "新しい試合をはじめる" : "試合開始！"}</button></p></div>`;
+</details></div>`;
 document.getElementById("go").onclick = () => { clearG(); game(); };
 if (document.getElementById("re")) document.getElementById("re").onclick = () => { G = loadG(); game(true); };
 window.__tn = () => G;

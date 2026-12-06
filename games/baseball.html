@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>イングリッシュ・スタジアム（野球）</title>
+<title>ベースボールスタジアム（野球）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -229,14 +229,16 @@ function finish(){
   document.getElementById("ag").onclick = () => game();
 }
 const bk0 = JSON.parse(localStorage.getItem("et_game_bb2") || "{}");
-app.innerHTML = `<div class="card"><div class="big">⚾ イングリッシュ・スタジアム</div>
+app.innerHTML = `<div class="card"><div class="big">⚾ ベースボールスタジアム</div><img src="../img/games/baseball.webp" alt="" onerror="this.remove()" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;margin:10px 0">
+${loadG() ? `<p style="text-align:center"><button class="btn" id="re">▶ 続きから（${loadG().inn > 3 ? "延長" : loadG().inn + "回"}・${loadG().me}－${loadG().cpu} ${loadG().team}）</button></p>` : ""}
+<p style="text-align:center"><button class="btn ${loadG() ? "dark" : ""}" id="go">${loadG() ? "新しい試合をはじめる" : "プレイボール！"}</button></p>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">📖 ルールとシーズン</summary>
 <p><b>シーズン戦：6チームに勝って優勝をめざせ！</b>（${ET_SEASON.lapName("baseball")}）</p><div>${ET_SEASON.ladder("baseball")}</div><p>次の相手：<b>${ET_SEASON.team("baseball")}</b>（${ET_SEASON.stage("baseball")}チーム目・勝つほど強くなる）</p>${ET_SEASON.titles("baseball").length ? `<p>称号：${ET_SEASON.titles("baseball").join("　")}</p>` : ""}
 <p>🧢 <b>攻撃</b>：1球ごとに英語クイズ。正解すると<b>🔥パワーアップ</b>。そのあと投げられたボールに合わせて「スイング！」。<br>タイミングがぴったりならホームラン。早すぎ・おそすぎは空ぶり。ストレート・カーブ・チェンジアップがまざるよ。</p>
 <p>🥎 <b>守り</b>：英語クイズに正解すると、いい球が投げられる。まちがえると打たれる…</p>
 <p class="sub">回が進むほど球が速くなる。パワーなしで打つのは、かなりむずかしい！　通算：${bk0.w || 0}勝 ${bk0.l || 0}敗</p>
 <p><b>🪙 1イニングごとに10コイン</b>（毎日、最初の1イニングは無料）。コインがなくなったら試合はストップ。記録は残るので、練習してコインをためたら続きから！</p>
-${loadG() ? `<p style="text-align:center"><button class="btn" id="re">▶ 続きから（${loadG().inn > 3 ? "延長" : loadG().inn + "回"}・${loadG().me}－${loadG().cpu} ${loadG().team}）</button></p>` : ""}
-<p style="text-align:center"><button class="btn ${loadG() ? "dark" : ""}" id="go">${loadG() ? "新しい試合をはじめる" : "プレイボール！"}</button></p></div>`;
+</details></div>`;
 document.getElementById("go").onclick = () => { clearG(); game(); };
 if (document.getElementById("re")) document.getElementById("re").onclick = () => { G = loadG(); G.base = [0,0,0]; G.st = 0; G.outs = 0; game(true); };
 window.__bb = () => G; window.__swing = swing;

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head>
 <script src="../linefix.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ごほうびゲーム ― 英検トレーナー</title>
+<title>ゲーム ― 英検トレーナー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -18,22 +18,22 @@ h2{font-size:20px;margin:18px 4px 6px}
 .m .b a,.m .b button{flex:1;font:inherit;font-size:14px;font-weight:800;border:0;border-radius:10px;padding:8px 4px;text-align:center;text-decoration:none;cursor:pointer}
 .m .b a{background:#3a3530;color:#fff}.m .b button{background:#ff6f91;color:#fff}.m .b button:disabled{background:#ccc}
 </style></head><body><main>
-<header><a href="../index.html">← トップ</a><b style="font-size:20px">🎮 ごほうびゲーム</b><span class="coin" id="cn">🪙 0</span></header>
-<div class="card"><b>コインは練習でしかたまらない！</b>（はじめて正解 <b>+2</b>、5問のセットを終えたら <b>+3</b>）<br>
-⚾ 野球は <b>1イニングごとに🪙10</b>、⚽ サッカーは <b>2本ごとに🪙10</b>、🎾 テニスは <b>3ポイントごとに🪙10</b>（どちらも毎日さいしょの1回分は無料）。コインがなくなったら試合はストップ。記録は残るので、ためたら続きから！</div>
+<header><a href="../index.html">← トップ</a><b style="font-size:20px">🎮 ゲーム</b><span class="coin" id="cn">🪙 0</span></header>
 <a href="../books/index.html" style="display:block;text-decoration:none;color:inherit;background:linear-gradient(135deg,#f3e6d8,#fff3c4);border:2px solid #e0c9ad;border-radius:16px;padding:12px 16px;margin:10px 0"><b style="font-size:19px">📚 本だな（24冊）</b><br><span style="font-size:14px">宇宙・深海・無人島・未来の物語。コインで開けて読もう →</span></a>
-<h2>🏆 スタジアム</h2><div id="main"></div>
+<h2>🏆 スタジアム</h2><div class="grid" id="main"></div>
 <h2>🎲 ミニゲーム（コインで5回分）</h2><div class="grid" id="mini"></div>
 <h2>🏛️ 一度開けたら、ずっと遊べる</h2><div class="grid" id="own"></div>
 <h2>🌌 そのほか</h2><div class="grid" id="etc"></div>
 <p style="text-align:center"><a class="btn dark" href="../renshu/index.html" style="text-decoration:none;display:inline-block">📝 練習してコインをためる</a></p>
+<details class="card" style="margin-top:22px"><summary style="cursor:pointer;font-weight:700">🪙 コインについて</summary><div style="margin-top:8px"><b>コインは練習でしかたまらない！</b>（はじめて正解 <b>+2</b>、5問のセットを終えたら <b>+3</b>）<br>
+⚾ 野球は <b>1イニングごとに🪙10</b>、⚽ サッカーは <b>2本ごとに🪙10</b>、🎾 テニスは <b>3ポイントごとに🪙10</b>（どちらも毎日さいしょの1回分は無料）。コインがなくなったら試合はストップ。記録は残るので、ためたら続きから！</div></details>
 </main>
 <script src="../coin.js"></script><script src="../rewards/rw.js"></script>
 <script>
 const MAIN = [
-  { id:"baseball", cls:"bb", href:"baseball.html", t:"⚾ イングリッシュ・スタジアム", d:"シーズン戦。英語でパワーアップして、タイミングを合わせてスイング！", sv:"et_bb_save" },
-  { id:"tennis", cls:"tn", href:"tennis.html", t:"🎾 英語ラリー", d:"シーズン戦・5点先取。英語で打ち返して角をねらえ。決めた一球はスロー＋光の線！", sv:"et_tn_save" },
-  { id:"soccer", cls:"sc", href:"soccer.html", t:"⚽ PK英語バトル", d:"シーズン戦。英語で「ねらい」と「ヒント」を手に入れて、角をねらえ！", sv:"et_sc_save" }
+  { id:"baseball", cls:"bb", href:"baseball.html", t:"⚾ ベースボールスタジアム", d:"英語でパワーアップしてスイング", sv:"et_bb_save" },
+  { id:"tennis", cls:"tn", href:"tennis.html", t:"🎾 英語ラリー", d:"英語で打ち返して角をねらえ", sv:"et_tn_save" },
+  { id:"soccer", cls:"sc", href:"soccer.html", t:"⚽ PK英語バトル", d:"英語でねらいを決めてシュート", sv:"et_sc_save" }
 ];
 const MINI = [
   { rw:"town", t:"🏮 街に明かりをつける", s:"夜の街をなぞって明かりを", href:"../rewards/town/index.html", img:"../rewards/town/img/02-lit-town.webp" },
@@ -61,7 +61,7 @@ const card = (x, btns) => `<div class="m"><img src="${x.img}" alt="" loading="la
 function draw(){
   document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
   document.getElementById("main").innerHTML = MAIN.map(g => { const f = ET_COIN.freeLeft(g.id), ok = f > 0 || ET_COIN.get() >= 10, sv = localStorage.getItem(g.sv);
-    return `<a class="g ${g.cls} ${ok ? "" : "lock"}" href="${g.href}"><b>${g.t}</b>${g.d}<div class="st">${sv ? "⏸️ 試合のとちゅう（続きから遊べる）　" : ""}${f > 0 ? "🎟️ 今日の無料：あと1回" : ok ? "🪙 10コインで進める" : "🔒 コインが足りない（あと " + (10 - ET_COIN.get()) + "）→ 練習しよう"}</div></a>`; }).join("");
+    return card({ img: "../img/games/" + g.id + ".webp", t: g.t, s: g.d + `<br><b>${sv ? "⏸️ とちゅうから　" : ""}${f > 0 ? "🎟️ 今日は無料" : "🪙10で進める"}</b>` }, ok ? `<a href="${g.href}">あそぶ</a>` : `<button disabled>🪙 コインが足りない</button>`); }).join("");
   document.getElementById("mini").innerHTML = MINI.map(x => { const n = RW.plays(x.rw), c = RW.ITEMS[x.rw].cost;
     return card(Object.assign({}, x, { s: x.s + `<br><b>のこり ${n} 回</b>` }), n > 0 ? `<a href="${x.href}">あそぶ</a>` : `<button data-buy="${x.rw}" ${ET_COIN.get() < c ? "disabled" : ""}>🪙${c}で5回</button>`); }).join("");
   document.getElementById("own").innerHTML = OWN.map(x => { const o = RW.owns(x.rw), c = RW.ITEMS[x.rw].cost;
