@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>イングリッシュ・スタジアム（野球）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sb{display:grid;grid-template-columns:auto repeat(4,1fr) auto;gap:2px;background:#1f2a1f;color:#fff;border-radius:12px;padding:6px 8px;font-weight:900;text-align:center;font-size:15px}
+.sb .h{opacity:.7;font-size:12px}.sb .now{background:#f5a623;color:#1f2a1f;border-radius:6px}
+.cnt{display:flex;justify-content:space-between;align-items:center;margin:6px 2px;font-weight:900}
+.cnt span i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ddd;margin:0 2px;vertical-align:middle}
+.cnt .s i.on{background:#f5a623}.cnt .o i.on{background:#e74c3c}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#2b6b2f}
+canvas{display:block;width:100%;height:auto}
+.call{position:absolute;left:0;right:0;top:36%;text-align:center;font-size:clamp(22px,8vw,36px);padding:0 6px;font-weight:900;color:#fff;text-shadow:0 3px 0 #b03a2e,0 0 14px #000;pointer-events:none}
+.quiz{position:absolute;inset:0;background:rgba(20,30,20,.82);display:flex;flex-direction:column;justify-content:center;padding:14px;color:#fff;text-align:center}
+.quiz .w{font-size:34px;font-weight:900;margin:4px 0 10px}
+.quiz .o{display:grid;gap:8px}
+.quiz button{font:inherit;font-size:20px;font-weight:800;border:0;border-radius:14px;padding:12px;background:#fff;color:#3a3530}
+.quiz button.ok{background:#bff0d3}.quiz button.ng{background:#ffc9c9}
+.qt{height:8px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}.qt div{height:100%;background:#f5a623;width:100%}
+#sw{width:100%;margin-top:10px;font:inherit;font-size:28px;font-weight:900;border:0;border-radius:20px;padding:18px;background:#d7262f;color:#fff;box-shadow:0 6px 0 #8e1a20}
+#sw:active{transform:translateY(4px);box-shadow:0 2px 0 #8e1a20}
+#sw:disabled{background:#999;box-shadow:0 6px 0 #666}
+.pw{font-weight:900;text-align:center;margin-top:6px;min-height:24px}
+</style></head><body><main>
+<header><a href="index.html">← ゲーム</a><b>⚾ スタジアム</b><span class="coin" id="cn">🪙</span></header>
+<div id="app"></div>
+</main>
+<script src="../renshu/exp.js"></script><script src="words.js"></script><script src="../coin.js"></script><script src="season.js"></script>
+<script>
+{
+const app = document.getElementById("app"), $ = s => document.querySelector(s);
+document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+const INN = 3, W_POW = 95, W_NO = 42;
+const wpow = () => Math.max(60, W_POW - G.sp * 6), wno = () => Math.max(28, W_NO - G.sp * 3);
+let G = null, raf = null, qtm = null;
+const R = (a, b) => a + Math.random() * (b - a);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- 画面 ---------- */
+function ui(){
+  app.innerHTML = `<div class="sb" id="sb"></div>
+  <div class="cnt"><span id="half"></span><span class="s">S <span id="ss"></span></span><span class="o">O <span id="oo"></span></span><span id="bases"></span></div>
+  <div class="stage"><canvas id="cv" width="720" height="820"></canvas><div class="call" id="call"></div><div id="ov"></div></div>
+  <button id="sw" disabled>スイング！</button><div class="pw" id="pw"></div>`;
+  $("#sw").addEventListener("pointerdown", e => { e.preventDefault(); swing(); });
+}
+function board(){
+  const top = G.top;
+  $("#sb").innerHTML = `<div class="h"></div>${[1,2,3].map(i => `<div class="h ${G.inn === i ? "now" : ""}">${i}</div>`).join("")}<div class="h">${G.inn > 3 ? "延" : ""}</div><div class="h">計</div>
+  <div style="text-align:left;font-size:12px">${G.team}</div>${[0,1,2].map(i => `<div>${G.ls.cpu[i] ?? ""}</div>`).join("")}<div>${G.ls.cpu[3] ?? ""}</div><div>${G.cpu}</div>
+  <div style="text-align:left">あなた</div>${[0,1,2].map(i => `<div>${G.ls.me[i] ?? ""}</div>`).join("")}<div>${G.ls.me[3] ?? ""}</div><div>${G.me}</div>`;
+  $("#half").textContent = (G.inn > 3 ? "延長" : G.inn + "回") + (top ? "表（守り）" : "裏（攻め）");
+  $("#ss").innerHTML = [0,1].map(i => `<i class="${i < G.st ? "on" : ""}"></i>`).join("");
+  $("#oo").innerHTML = [0,1].map(i => `<i class="${i < G.outs ? "on" : ""}"></i>`).join("");
+  $("#bases").textContent = ["一","二","三"].map((b, i) => G.base[i] ? "◆" + b : "◇").join("");
+}
+const cv = () => $("#cv"), ctx = () => cv().getContext("2d");
+function scene(ball, bat){
+  const c = ctx(), w = 720, h = 820;
+  c.clearRect(0, 0, w, h);
+  // 空とスタンド
+  const g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, "#1b2a4a"); g.addColorStop(1, "#3b5a8a"); c.fillStyle = g; c.fillRect(0, 0, w, 260);
+  for (let i = 0; i < 160; i++){ c.fillStyle = ["#e74c3c","#f5a623","#fff","#4f8ef7","#2bb673"][i % 5]; c.globalAlpha = .55; c.fillRect((i * 37) % w, 150 + ((i * 53) % 90), 6, 6); }
+  c.globalAlpha = 1;
+  c.fillStyle = "#3e8e41"; c.fillRect(0, 240, w, h);
+  // 内野
+  c.fillStyle = "#c9965f"; c.beginPath(); c.moveTo(360, 300); c.lineTo(680, 620); c.lineTo(360, 820); c.lineTo(40, 620); c.closePath(); c.fill();
+  c.fillStyle = "#4a9a4d"; c.beginPath(); c.moveTo(360, 360); c.lineTo(600, 610); c.lineTo(360, 760); c.lineTo(120, 610); c.closePath(); c.fill();
+  c.fillStyle = "#c9965f"; c.beginPath(); c.ellipse(360, 420, 46, 20, 0, 0, 7); c.fill();
+  // ベース
+  [[600, 610, 0], [360, 360, 1], [120, 610, 2]].forEach(([x, y, i]) => { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = G && G.base[i] ? "#f5a623" : "#fff"; c.fillRect(-12, -12, 24, 24); c.restore(); });
+  // ピッチャー
+  c.fillStyle = "#f6d2b0"; c.beginPath(); c.arc(360, 360, 16, 0, 7); c.fill(); c.fillStyle = G && G.top ? "#d7262f" : "#2e86c1"; c.fillRect(346, 376, 28, 40);
+  // ストライクゾーン
+  c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 4; c.setLineDash([10, 8]); c.strokeRect(300, 620, 120, 130); c.setLineDash([]);
+  // ホームベース
+  c.fillStyle = "#fff"; c.beginPath(); c.moveTo(330, 770); c.lineTo(390, 770); c.lineTo(390, 785); c.lineTo(360, 800); c.lineTo(330, 785); c.closePath(); c.fill();
+  // バッター
+  const bx = G && G.top ? 470 : 250;
+  c.fillStyle = "#f6d2b0"; c.beginPath(); c.arc(bx, 640, 20, 0, 7); c.fill(); c.fillStyle = G && G.top ? "#2e86c1" : "#d7262f"; c.fillRect(bx - 18, 662, 36, 70);
+  c.save(); c.translate(bx + (G && G.top ? -10 : 10), 690); c.rotate(bat != null ? bat : (G && G.top ? .6 : -.6)); c.fillStyle = "#a0714f"; c.fillRect(-5, -90, 10, 90); c.restore();
+  // ボール
+  if (ball){ c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(ball.x, ball.gy, ball.r, ball.r * .35, 0, 0, 7); c.fill();
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(ball.x, ball.y, ball.r, 0, 7); c.fill(); c.strokeStyle = "#c0392b"; c.lineWidth = 2; c.beginPath(); c.arc(ball.x - ball.r * .4, ball.y, ball.r * .7, -1, 1); c.stroke(); }
+}
+function call(t, ms){ const e = $("#call"); e.textContent = t; e.className = "call pop"; if (ms) setTimeout(() => { if (e.textContent === t) e.textContent = ""; }, ms); }
+
+/* ---------- クイズ（パワーアップ） ---------- */
+function quiz(mode, sec){
+  return new Promise(res => {
+    const q = ET_WORDS.q(G.used), ov = $("#ov"), en2ja = mode === "bat";
+    G.cq = q;
+    ov.innerHTML = `<div class="quiz"><div>${en2ja ? "🔥 正解でパワーアップ！この英語の意味は？" : "🎯 正解でいい球が投げられる！この日本語を英語で"}</div><div class="w">${en2ja ? q.a.en : q.a.ja}</div>
+      <div class="o">${q.o.map(w => `<button data-e="${w.en}">${en2ja ? w.ja : w.en}</button>`).join("")}</div><div class="qt"><div id="qb"></div></div></div>`;
+    if (en2ja) ET_WORDS.say(q.a.en);
+    let done = false; const t0 = Date.now();
+    const fin = (ok, b) => { if (done) return; done = true; clearInterval(qtm);
+      ov.querySelectorAll("button").forEach(x => { x.disabled = true; if (x.dataset.e === q.a.en) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+      G.log.push([q.a, ok]); if (!en2ja) ET_WORDS.say(q.a.en);
+      setTimeout(() => { ov.innerHTML = ""; res(ok); }, ok ? 500 : 1300); };
+    ov.querySelectorAll("button").forEach(b => b.onclick = () => fin(b.dataset.e === q.a.en, b));
+    qtm = setInterval(() => { const p = (Date.now() - t0) / (sec * 1000); const qb = $("#qb"); if (qb) qb.style.width = Math.max(0, 100 - p * 100) + "%"; if (p >= 1) fin(false, null); }, 60);
+  });
+}
+
+/* ---------- 打つ（あなたの攻撃） ---------- */
+function pitchTo(pow){
+  return new Promise(res => {
+    const lvl = Math.min(G.inn, 4) + G.sp * .5, type = Math.random() < .22 + lvl * .05 ? "change" : Math.random() < .5 ? "curve" : "fast";
+    const T = type === "fast" ? R(980, 1150) - lvl * 70 : type === "change" ? R(1450, 1650) : R(1150, 1300) - lvl * 40;
+    const bend = type === "curve" ? R(-70, 70) : R(-15, 15), W = pow ? wpow() : wno();
+    G.pitch = { t0: 0, T, W, done: false, res, type, bend };
+    $("#pw").innerHTML = pow ? `🔥 パワーアップ中！（タイミングが少しあまくてもOK）` : `<span style="color:#b03a2e">パワーなし…ジャストで打たないとむずかしい</span>`;
+    call(type === "change" ? "" : "", 0);
+    const wind = R(500, 1100);
+    $("#sw").disabled = false; G.swingable = true;
+    setTimeout(() => {
+      G.pitch.t0 = performance.now();
+      const step = now => { const p = (now - G.pitch.t0) / T;
+        if (G.pitch.done) return;
+        const e = Math.min(p, 1.25), y = 400 + e * 300, x = 360 + Math.sin(e * Math.PI * .9) * G.pitch.bend * e;
+        scene({ x, y, gy: y + 18, r: 6 + e * 16 });
+        if (p > 1.25){ G.pitch.done = true; G.swingable = false; $("#sw").disabled = true; res({ kind: "look" }); return; }
+        raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    }, wind);
+  });
+}
+function swing(){
+  if (!G || !G.swingable || !G.pitch) return; G.swingable = false; $("#sw").disabled = true;
+  const P = G.pitch; if (!P.t0){ P.done = true; cancelAnimationFrame(raf); scene(null, .9); return P.res({ kind: "early" }); }
+  const now = performance.now(), d = now - P.t0 - P.T; P.done = true; cancelAnimationFrame(raf);
+  let a = 0; const sw = () => { a += .35; scene(null, (G.top ? .6 : -.6) + a * (G.top ? -1 : 1)); if (a < 2.2) requestAnimationFrame(sw); }; sw();
+  const ad = Math.abs(d), W = P.W;
+  const x = Math.random(); // 0 = 打ち取られた（フライ・ゴロ）
+  if (ad <= W * .2) P.res({ kind: "hit", k: x < .55 ? 4 : x < .65 ? 3 : x < .9 ? 2 : 0 });
+  else if (ad <= W * .5) P.res({ kind: "hit", k: x < .3 ? 2 : x < .65 ? 1 : 0 });
+  else if (ad <= W) P.res({ kind: "hit", k: x < .35 ? 1 : 0 });
+  else if (ad <= W * 1.8) P.res({ kind: "foul", early: d < 0 });
+  else P.res({ kind: "miss", early: d < 0 });
+}
+async function batHalf(){
+  G.top = false; G.outs = 0; G.st = 0; G.base = [0,0,0]; let runs = 0; board(); scene(); $("#sw").style.visibility = "visible";
+  call(G.inn > 3 ? "延長の攻撃！" : G.inn + "回の裏、攻撃！", 1200); await sleep(1300);
+  while (G.outs < 3){
+    const pow = await quiz("bat", Math.max(2.8, 4.5 - G.sp * .25)); board();
+    const r = await pitchTo(pow);
+    if (r.kind === "hit" && r.k > 0){ if (r.k === 4) ET_SEASON.add("baseball", "hr", 1);
+      const s = adv(r.k); runs += s; G.me++; G.me += s - 1; G.st = 0;
+      call(["", "ヒット！", "ツーベース！", "スリーベース！", "ホームラン！！"][r.k] + (s ? `　+${s}` : ""), 1600);
+      ET_WORDS.say(r.k === 4 ? "Home run!" : r.k === 1 ? "Base hit!" : "What a hit!");
+      if (G.inn >= INN && G.me > G.cpu){ G.ls.me[Math.min(G.inn, 4) - 1] = runs; board(); await sleep(1600); call("サヨナラ！！", 0); await sleep(1500); return "walkoff"; }
+    } else if (r.kind === "hit"){ G.outs++; G.st = 0; call(["センターフライ…アウト","ショートゴロ…アウト","ライナー…アウト"][Math.floor(Math.random() * 3)], 1400); }
+    else if (r.kind === "foul"){ if (G.st < 2) G.st++; call("ファウル（" + (r.early ? "早い" : "おそい") + "）", 1200); }
+    else { G.st++; call(r.kind === "look" ? "見のがし！" : r.kind === "early" ? "早すぎ！" : "空ぶり（" + (r.early ? "早い" : "おそい") + "）", 1200);
+      if (G.st >= 3){ G.outs++; G.st = 0; await sleep(700); call("三振！", 1000); ET_WORDS.say("Strike three!"); } }
+    G.me = Math.max(G.me, 0); G.ls.me[Math.min(G.inn, 4) - 1] = runs; board(); scene(); await sleep(1500);
+  }
+  return "ok";
+}
+/* ---------- 投げる（あいての攻撃） ---------- */
+async function pitchHalf(){
+  G.top = true; G.outs = 0; G.st = 0; G.base = [0,0,0]; let runs = 0; board(); scene(); $("#sw").style.visibility = "hidden"; $("#pw").textContent = "";
+  call(G.inn > 3 ? "延長の守り！" : G.inn + "回の表、守り！", 1200); await sleep(1300);
+  const lvl = Math.min(G.inn, 4) + G.sp * .5;
+  while (G.outs < 3){
+    const ok = await quiz("pitch", Math.max(2.6, 5 - lvl * .4)); board();
+    // ボールが飛ぶ演出
+    await new Promise(r => { const t0 = performance.now(), T = 650; const st = n => { const p = (n - t0) / T, y = 400 + Math.min(p, 1) * 300; scene({ x: 360, y, gy: y + 18, r: 6 + p * 16 }); if (p < 1) requestAnimationFrame(st); else r(); }; requestAnimationFrame(st); });
+    const x = Math.random();
+    let out;
+    if (ok) out = x < .62 - lvl * .03 ? "s" : x < .9 - lvl * .03 ? "o" : x < .97 ? 1 : 2;
+    else out = x < .12 ? "s" : x < .3 ? "o" : x < .62 ? 1 : x < .8 ? 2 : x < .86 ? 3 : 4;
+    if (out === "s"){ G.st++; call(ok ? "ストライク！" : "ストライク（助かった）", 900); if (G.st >= 3){ G.outs++; G.st = 0; await sleep(600); call("三振！ナイスピッチ！", 1100); ET_WORDS.say("Strike three!"); } }
+    else if (out === "o"){ G.outs++; G.st = 0; call(["ショートゴロ！","センターフライ！","ピッチャーゴロ！"][Math.floor(Math.random() * 3)] + "アウト", 1200); }
+    else { const s = adv(out); runs += s; G.cpu += s; G.st = 0; call(["", "打たれた…ヒット", "ツーベース…", "スリーベース…", "ホームラン…"][out] + (s ? `　-${s}` : ""), 1500); }
+    G.ls.cpu[Math.min(G.inn, 4) - 1] = runs; board(); scene(); await sleep(1500);
+  }
+}
+function adv(k){ let s = 0; const b = G.base; if (k === 4){ s = b.filter(Boolean).length + 1; G.base = [0,0,0]; return s; }
+  for (let i = 2; i >= 0; i--) if (b[i]){ if (i + k >= 3) s++; else b[i + k] = 1; b[i] = 0; } b[k - 1] = 1; return s; }
+
+/* ---------- 試合 ---------- */
+const SAVE = "et_bb_save", INN_COST = 10;
+function saveG(){ try{ const c = Object.assign({}, G); delete c.pitch; delete c.cq; localStorage.setItem(SAVE, JSON.stringify(c)); }catch(e){} }
+function loadG(){ try{ return JSON.parse(localStorage.getItem(SAVE)); }catch(e){ return null; } }
+function clearG(){ try{ localStorage.removeItem(SAVE); }catch(e){} }
+function pausePanel(){
+  saveG();
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="big">⏸️ 試合はここでストップ</div>
+  <p style="font-size:22px;font-weight:900">${G.inn > 3 ? "延長" : G.inn + "回"}の前　あなた ${G.me} － ${G.cpu} ${G.team}</p>
+  <p>次のイニングには <b>🪙${INN_COST}コイン</b> が必要。いまのコイン：<b>${ET_COIN.get()}</b></p>
+  <p>試合はちゃんと記録してあるよ。練習でコインをためたら、<b>この続きから</b>再開できる！</p>
+  <p><a class="btn" href="../renshu/index.html" style="text-decoration:none;display:inline-block">📝 練習してコインをためる</a></p>
+  <p><a href="index.html">← ゲームの一覧</a></p></div>`;
+}
+async function game(resume){
+  if (!resume) G = { sp: ET_SEASON.power("baseball"), team: ET_SEASON.team("baseball"), inn:1, me:0, cpu:0, ls:{ me:[], cpu:[] }, base:[0,0,0], st:0, outs:0, used:{}, log:[], top:true };
+  ui(); board(); scene();
+  let end = "";
+  for (; G.inn <= 4; G.inn++){
+    if (G.inn === 4 && G.me !== G.cpu) break;
+    const paid = ET_COIN.pay("baseball", INN_COST);
+    document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+    if (!paid) return pausePanel();
+    call(paid === "free" ? "🎟️ 今日の無料イニング" : "🪙 -" + INN_COST + "（" + (G.inn > 3 ? "延長" : G.inn + "回") + "）", 1200); await sleep(1300);
+    saveG();
+    await pitchHalf();
+    if (G.inn >= INN && G.me > G.cpu){ G.ls.me[Math.min(G.inn, 4) - 1] = "x"; break; }
+    end = await batHalf(); if (end === "walkoff") break;
+    saveG();
+  }
+  clearG(); finish();
+}
+function finish(){
+  const win = G.me > G.cpu, draw = G.me === G.cpu, sr = draw ? null : ET_SEASON.result("baseball", win), bk = JSON.parse(localStorage.getItem("et_game_bb2") || "{}");
+  bk.w = (bk.w || 0) + (win ? 1 : 0); bk.l = (bk.l || 0) + (!win && !draw ? 1 : 0); bk.d = (bk.d || 0) + (draw ? 1 : 0); bk.best = Math.max(bk.best || 0, G.me); localStorage.setItem("et_game_bb2", JSON.stringify(bk));
+  const miss = G.log.filter(x => !x[1]).map(x => x[0]).filter((w, i, a) => a.findIndex(y => y.en === w.en) === i);
+  const okN = G.log.filter(x => x[1]).length;
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="big pop">${win ? "🏆 勝利！" : draw ? "🤝 引き分け" : "😣 負け…"}</div>
+  <p style="font-size:28px;font-weight:900;margin:6px 0">あなた ${G.me} － ${G.cpu} ${G.team}</p>
+  ${sr && sr.champ ? `<p class="big pop" style="color:#d7262f">🏆 優勝！！チャンピオン！</p><p>次は、もっと強い${ET_SEASON.lapName("baseball")}がはじまる！</p>` : win ? `<p style="font-weight:800">次の相手：<b>${sr.next}</b></p>` : `<p style="font-weight:800">${G.team}にリベンジしよう！</p>`}
+  <div>${ET_SEASON.ladder("baseball")}</div>${ET_SEASON.titles("baseball").length ? `<p>称号：${ET_SEASON.titles("baseball").join("　")}</p>` : ""}<p class="sub">英語の正解：${okN} / ${G.log.length}　通算 ${bk.w}勝 ${bk.l}敗${bk.d ? " " + bk.d + "分" : ""}</p></div>
+  ${miss.length ? `<div class="card"><b>まちがえた単語</b>（覚えればパワーアップで打てる！）<ul>${miss.map(w => `<li><b>${w.en}</b>　${w.ja}</li>`).join("")}</ul></div>` : ""}
+  <p style="text-align:center"><button class="btn" id="ag">次の試合へ</button></p>
+  <p style="text-align:center"><a href="../renshu/index.html">📝 練習してコインをためる</a></p>`;
+  document.getElementById("ag").onclick = () => game();
+}
+const bk0 = JSON.parse(localStorage.getItem("et_game_bb2") || "{}");
+app.innerHTML = `<div class="card"><div class="big">⚾ イングリッシュ・スタジアム</div>
+<p><b>シーズン戦：6チームに勝って優勝をめざせ！</b>（${ET_SEASON.lapName("baseball")}）</p><div>${ET_SEASON.ladder("baseball")}</div><p>次の相手：<b>${ET_SEASON.team("baseball")}</b>（${ET_SEASON.stage("baseball")}チーム目・勝つほど強くなる）</p>${ET_SEASON.titles("baseball").length ? `<p>称号：${ET_SEASON.titles("baseball").join("　")}</p>` : ""}
+<p>🧢 <b>攻撃</b>：1球ごとに英語クイズ。正解すると<b>🔥パワーアップ</b>。そのあと投げられたボールに合わせて「スイング！」。<br>タイミングがぴったりならホームラン。早すぎ・おそすぎは空ぶり。ストレート・カーブ・チェンジアップがまざるよ。</p>
+<p>🥎 <b>守り</b>：英語クイズに正解すると、いい球が投げられる。まちがえると打たれる…</p>
+<p class="sub">回が進むほど球が速くなる。パワーなしで打つのは、かなりむずかしい！　通算：${bk0.w || 0}勝 ${bk0.l || 0}敗</p>
+<p><b>🪙 1イニングごとに10コイン</b>（毎日、最初の1イニングは無料）。コインがなくなったら試合はストップ。記録は残るので、練習してコインをためたら続きから！</p>
+${loadG() ? `<p style="text-align:center"><button class="btn" id="re">▶ 続きから（${loadG().inn > 3 ? "延長" : loadG().inn + "回"}・${loadG().me}－${loadG().cpu} ${loadG().team}）</button></p>` : ""}
+<p style="text-align:center"><button class="btn ${loadG() ? "dark" : ""}" id="go">${loadG() ? "新しい試合をはじめる" : "プレイボール！"}</button></p></div>`;
+document.getElementById("go").onclick = () => { clearG(); game(); };
+if (document.getElementById("re")) document.getElementById("re").onclick = () => { G = loadG(); G.base = [0,0,0]; G.st = 0; G.outs = 0; game(true); };
+window.__bb = () => G; window.__swing = swing;
+}
+</script></body></html>

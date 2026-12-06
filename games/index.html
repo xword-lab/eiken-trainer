@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<script src="../linefix.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ごほうびゲーム ― 英検トレーナー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+h2{font-size:20px;margin:18px 4px 6px}
+.g{display:block;text-decoration:none;color:var(--ink);border-radius:20px;padding:16px;margin:10px 0;border:3px solid var(--line)}
+.g b{display:block;font-size:22px}.g .st{font-size:14px;font-weight:800;margin-top:6px}
+.g.bb{background:linear-gradient(135deg,#d7f0e6,#c9e6ff)}.g.tn{background:linear-gradient(135deg,#fff3c4,#d7f0e6)}.g.sc{background:linear-gradient(135deg,#e8e0f7,#ffe1cc)}
+.lock{opacity:.6}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.m{background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.m img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.m .t{font-weight:800;padding:8px 10px 2px;line-height:1.3}.m .s{font-size:12px;color:var(--sub);padding:0 10px 6px;flex:1}
+.m .b{display:flex;gap:6px;padding:0 8px 10px}
+.m .b a,.m .b button{flex:1;font:inherit;font-size:14px;font-weight:800;border:0;border-radius:10px;padding:8px 4px;text-align:center;text-decoration:none;cursor:pointer}
+.m .b a{background:#3a3530;color:#fff}.m .b button{background:#ff6f91;color:#fff}.m .b button:disabled{background:#ccc}
+</style></head><body><main>
+<header><a href="../index.html">← トップ</a><b style="font-size:20px">🎮 ごほうびゲーム</b><span class="coin" id="cn">🪙 0</span></header>
+<div class="card"><b>コインは練習でしかたまらない！</b>（はじめて正解 <b>+2</b>、5問のセットを終えたら <b>+3</b>）<br>
+⚾ 野球は <b>1イニングごとに🪙10</b>、⚽ サッカーは <b>2本ごとに🪙10</b>、🎾 テニスは <b>3ポイントごとに🪙10</b>（どちらも毎日さいしょの1回分は無料）。コインがなくなったら試合はストップ。記録は残るので、ためたら続きから！</div>
+<h2>🏆 スタジアム</h2><div id="main"></div>
+<h2>🎲 ミニゲーム（コインで5回分）</h2><div class="grid" id="mini"></div>
+<h2>🏛️ 一度開けたら、ずっと遊べる</h2><div class="grid" id="own"></div>
+<h2>🌌 そのほか</h2><div class="grid" id="etc"></div>
+<p style="text-align:center"><a class="btn dark" href="../renshu/index.html" style="text-decoration:none;display:inline-block">📝 練習してコインをためる</a></p>
+</main>
+<script src="../coin.js"></script><script src="../rewards/rw.js"></script>
+<script>
+const MAIN = [
+  { id:"baseball", cls:"bb", href:"baseball.html", t:"⚾ イングリッシュ・スタジアム", d:"シーズン戦。英語でパワーアップして、タイミングを合わせてスイング！", sv:"et_bb_save" },
+  { id:"tennis", cls:"tn", href:"tennis.html", t:"🎾 英語ラリー", d:"シーズン戦・5点先取。英語で打ち返して角をねらえ。決めた一球はスロー＋光の線！", sv:"et_tn_save" },
+  { id:"soccer", cls:"sc", href:"soccer.html", t:"⚽ PK英語バトル", d:"シーズン戦。英語で「ねらい」と「ヒント」を手に入れて、角をねらえ！", sv:"et_sc_save" }
+];
+const MINI = [
+  { rw:"town", t:"🏮 街に明かりをつける", s:"夜の街をなぞって明かりを", href:"../rewards/town/index.html", img:"../rewards/town/img/02-lit-town.webp" },
+  { rw:"yorimichi", t:"🧳 より道の旅", s:"英語で世界をより道", href:"../rewards/yorimichi/index.html", img:"../rewards/yorimichi/img/map-0.webp" },
+  { rw:"mini_clock", t:"🕰️ 時計あわせ", s:"英語で時刻を合わせよう", href:"../rewards/clock/index.html", img:"../rewards/clock/img/bg_lit.webp" },
+  { rw:"mini_bingo", t:"🎉 単語ビンゴ", s:"聞いた単語でビンゴ", href:"../rewards/bingo/index.html", img:"../rewards/bingo/img/bg_hall.webp" },
+  { rw:"mini_puzzle", t:"🌉 英語パズル", s:"ならべて橋をわたれ", href:"../rewards/puzzle/index.html", img:"../rewards/puzzle/img/bg_river.webp" },
+  { rw:"mini_weather", t:"📺 お天気キャスター", s:"英語で天気予報", href:"../rewards/weather/index.html", img:"../rewards/weather/img/bg_studio.webp" },
+  { rw:"mini_ten", t:"⚡ 10秒ダッシュ", s:"10秒で何問とける？", href:"../rewards/ten/index.html", img:"../rewards/ten/img/bg_track.webp" }
+];
+const OWN = [
+  { rw:"museum", t:"🏛️ なくしもの博物館", s:"ふしぎな博物館の物語", href:"../rewards/museum/index.html", img:"../rewards/museum/img/00-entrance.webp" },
+  { rw:"f87", t:"🌆 87階の展望室", s:"高い高いビルの上で", href:"../rewards/f87/index.html", img:"../rewards/f87/img/01-opening-approved.webp" },
+  { rw:"gakki", t:"🎵 にじいろ木琴", s:"自由に音を鳴らそう", href:"../rewards/gakki/index.html", img:"../rewards/gakki/img/thumb.webp" }
+];
+const ETC = [
+  { t:"🎬 シアター", s:"英語の短い映画（入場無料・映画1本🪙50）", href:"../rewards/theater/index.html", img:"../rewards/theater/img/stars-02.webp" },
+  { t:"🥚 ひとりぼっちの卵", s:"卵は無料・おせわ1回🪙4", href:"../rewards/dino/index.html", img:"../rewards/dino/img/forest.webp" },
+  { t:"🚀 ソーラーダッシュ", s:"太陽系をかけぬけろ", href:"solar/index.html", img:"solar/cover.webp" },
+  { t:"🌌 夜明けまで、あと5枚", s:"カードの物語ゲーム", href:"yoake/index.html", img:"yoake/aurora.webp" },
+  { t:"🪆 ロシア語はじめの一歩", s:"無料・何回でも", href:"../rewards/roken/index.html", img:"../rewards/roken/img/cover.webp" },
+  { t:"🪆 はじめてのロシア語", s:"無料・何回でも", href:"../rewards/russian/index.html", img:"../rewards/russian/img/entrance.webp" }
+];
+const card = (x, btns) => `<div class="m"><img src="${x.img}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="t">${x.t}</div><div class="s">${x.s}</div><div class="b">${btns}</div></div>`;
+function draw(){
+  document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+  document.getElementById("main").innerHTML = MAIN.map(g => { const f = ET_COIN.freeLeft(g.id), ok = f > 0 || ET_COIN.get() >= 10, sv = localStorage.getItem(g.sv);
+    return `<a class="g ${g.cls} ${ok ? "" : "lock"}" href="${g.href}"><b>${g.t}</b>${g.d}<div class="st">${sv ? "⏸️ 試合のとちゅう（続きから遊べる）　" : ""}${f > 0 ? "🎟️ 今日の無料：あと1回" : ok ? "🪙 10コインで進める" : "🔒 コインが足りない（あと " + (10 - ET_COIN.get()) + "）→ 練習しよう"}</div></a>`; }).join("");
+  document.getElementById("mini").innerHTML = MINI.map(x => { const n = RW.plays(x.rw), c = RW.ITEMS[x.rw].cost;
+    return card(Object.assign({}, x, { s: x.s + `<br><b>のこり ${n} 回</b>` }), n > 0 ? `<a href="${x.href}">あそぶ</a>` : `<button data-buy="${x.rw}" ${ET_COIN.get() < c ? "disabled" : ""}>🪙${c}で5回</button>`); }).join("");
+  document.getElementById("own").innerHTML = OWN.map(x => { const o = RW.owns(x.rw), c = RW.ITEMS[x.rw].cost;
+    return card(x, o ? `<a href="${x.href}">ひらく</a>` : `<button data-buy="${x.rw}" ${ET_COIN.get() < c ? "disabled" : ""}>🪙${c}で開ける</button>`); }).join("");
+  document.getElementById("etc").innerHTML = ETC.map(x => card(x, `<a href="${x.href}">ひらく</a>`)).join("");
+  document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const r = RW.buy(b.dataset.buy); if (!r.ok) alert(r.msg); draw(); });
+}
+draw();
+</script></body></html>

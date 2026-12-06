@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PK英語バトル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.score{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:17px;margin:4px 2px 8px}
+.dots i{display:inline-block;width:14px;height:14px;border-radius:50%;background:#ddd;margin:0 2px;vertical-align:middle}
+.dots i.g{background:#2bb673}.dots i.x{background:#e74c3c}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#3c8f3f}
+.stage svg{display:block;width:100%;height:auto}
+.zone{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+.zone button{border:2px dashed rgba(255,255,255,.0);background:transparent;border-radius:10px;font:inherit;color:#fff;font-weight:900;font-size:13px}
+.zone.on button{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.12)}
+.zone button.hint{background:rgba(245,166,35,.55);border-color:#f5a623}
+.call{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(24px,9vw,40px);font-weight:900;color:#fff;text-shadow:0 3px 0 #1d5b2a,0 0 14px #000;pointer-events:none}
+.quiz{position:absolute;inset:0;background:rgba(20,40,25,.85);display:flex;flex-direction:column;justify-content:center;padding:14px;color:#fff;text-align:center}
+.quiz .w{font-size:32px;font-weight:900;margin:4px 0 10px}
+.quiz .o{display:grid;gap:8px}
+.quiz button{font:inherit;font-size:20px;font-weight:800;border:0;border-radius:14px;padding:11px;background:#fff;color:#3a3530}
+.quiz button.ok{background:#bff0d3}.quiz button.ng{background:#ffc9c9}
+.qt{height:8px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}.qt div{height:100%;background:#f5a623;width:100%}
+.msg{text-align:center;font-weight:900;margin-top:8px;min-height:48px}
+#aim{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:4px solid #ff3b5c;border-radius:50%;box-shadow:0 0 0 3px #fff;pointer-events:none;display:none}
+#kick{width:100%;margin-top:8px;font:inherit;font-size:26px;font-weight:900;border:0;border-radius:20px;padding:16px;background:#2bb673;color:#fff;box-shadow:0 6px 0 #1c7a4c;display:none}
+#kick:active{transform:translateY(4px);box-shadow:0 2px 0 #1c7a4c}
+</style></head><body><main>
+<header><a href="index.html">← ゲーム</a><b>⚽ PK英語バトル</b><span class="coin" id="cn">🪙</span></header>
+<div id="app"></div>
+</main>
+<script src="../renshu/exp.js"></script><script src="words.js"></script><script src="../coin.js"></script><script src="season.js"></script>
+<script>
+{
+const app = document.getElementById("app"), $ = s => document.querySelector(s);
+document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+const R = (a, b) => a + Math.random() * (b - a), sleep = ms => new Promise(r => setTimeout(r, ms));
+// ゴールの6か所（左上・中上・右上・左下・中下・右下）  SVG座標
+const GX = [95, 200, 305], GY = [92, 145], GOAL = { x:60, y:60, w:280, h:115 };
+let G = null, qtm = null;
+
+function svg(){
+  return `<svg viewBox="0 0 400 320" id="sv"><rect width="400" height="320" fill="#3c8f3f"/>
+  ${Array.from({length:8},(_,i)=>`<rect x="0" y="${180+i*18}" width="400" height="9" fill="#44994a"/>`).join("")}
+  <rect x="0" y="0" width="400" height="58" fill="#1b2a4a"/>${Array.from({length:70},(_,i)=>`<rect x="${(i*29)%400}" y="${10+(i*17)%40}" width="5" height="5" fill="${["#e74c3c","#f5a623","#fff","#4f8ef7"][i%4]}" opacity=".6"/>`).join("")}
+  <rect x="${GOAL.x}" y="${GOAL.y}" width="${GOAL.w}" height="${GOAL.h}" fill="rgba(255,255,255,.12)"/>
+  ${Array.from({length:14},(_,i)=>`<path d="M${GOAL.x+i*20} ${GOAL.y} V${GOAL.y+GOAL.h}" stroke="rgba(255,255,255,.3)"/>`).join("")}${Array.from({length:6},(_,i)=>`<path d="M${GOAL.x} ${GOAL.y+i*20} H${GOAL.x+GOAL.w}" stroke="rgba(255,255,255,.3)"/>`).join("")}
+  <path d="M${GOAL.x} ${GOAL.y+GOAL.h} V${GOAL.y} H${GOAL.x+GOAL.w} V${GOAL.y+GOAL.h}" fill="none" stroke="#fff" stroke-width="7"/>
+  <path d="M20 ${GOAL.y+GOAL.h} H380 M110 ${GOAL.y+GOAL.h} L80 250 H320 L290 ${GOAL.y+GOAL.h}" fill="none" stroke="#fff" stroke-width="3"/><circle cx="200" cy="230" r="3" fill="#fff"/>
+  <g id="kp" transform="translate(200 140)"><circle cy="-26" r="10" fill="#f6d2b0"/><rect x="-12" y="-16" width="24" height="30" rx="6" fill="#f5a623" id="kpb"/><path d="M-12 -10 l-16 -14 M12 -10 l16 -14" stroke="#f5a623" stroke-width="7" stroke-linecap="round" id="kpa"/><circle cx="-30" cy="-26" r="6" fill="#fff"/><circle cx="30" cy="-26" r="6" fill="#fff"/><path d="M-5 14 v22 M5 14 v22" stroke="#222" stroke-width="6"/></g>
+  <g id="kk" transform="translate(170 290)"><circle cy="-34" r="10" fill="#f6d2b0"/><rect x="-11" y="-24" width="22" height="28" rx="6" fill="#d7262f"/><path d="M-4 4 v22 M5 4 l10 18" stroke="#222" stroke-width="6"/></g>
+  <g id="ball" transform="translate(200 232)"><circle r="10" fill="#fff" stroke="#222" stroke-width="2"/><path d="M0 -6 l5 4 -2 6 h-6 l-2 -6z" fill="#222"/></g></svg>
+  <div class="zone" id="zn"></div><div id="aim"></div><div class="call" id="call"></div><div id="ov"></div>`;
+}
+function ui(){
+  app.innerHTML = `<div class="score"><div>あなた <span class="dots" id="dm"></span></div><div>${G.team} <span class="dots" id="dc"></span></div></div>
+  <div class="stage" id="st">${svg()}</div><button id="kick">シュート！</button><div class="msg" id="msg"></div>`;
+  const zn = $("#zn"), st = $("#st");
+  const place = () => { const r = st.getBoundingClientRect(), k = r.width / 400; zn.style.left = GOAL.x * k + "px"; zn.style.top = GOAL.y * k + "px"; zn.style.width = GOAL.w * k + "px"; zn.style.height = GOAL.h * k + "px"; };
+  place(); addEventListener("resize", place);
+  zn.innerHTML = [0,1,2,3,4,5].map(i => `<button data-z="${i}"></button>`).join("");
+  $("#kick").addEventListener("pointerdown", e => { e.preventDefault(); if (G.onKick) G.onKick(); });
+  zn.querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); if (G.onZone) G.onZone(+b.dataset.z); }));
+}
+function dots(a){ return Array.from({ length: Math.max(5, a.length) }, (_, i) => `<i class="${a[i] === 1 ? "g" : a[i] === 0 ? "x" : ""}"></i>`).join(""); }
+function upd(){ $("#dm").innerHTML = dots(G.me); $("#dc").innerHTML = dots(G.cpu); }
+function call(t, ms){ const e = $("#call"); e.textContent = t; e.className = "call pop"; if (ms) setTimeout(() => { if (e.textContent === t) e.textContent = ""; }, ms); }
+function reset(){ $("#ball").setAttribute("transform", "translate(200 232)"); $("#kp").setAttribute("transform", "translate(200 140)"); $("#call").textContent = ""; $("#aim").style.display = "none"; $("#zn").className = "zone"; $("#zn").querySelectorAll("button").forEach(b => b.classList.remove("hint")); }
+function anim(el, x0, y0, x1, y1, ms, rot){ return new Promise(r => { const t0 = performance.now(); const f = n => { const p = Math.min(1, (n - t0) / ms), e = 1 - (1 - p) * (1 - p);
+  el.setAttribute("transform", `translate(${x0 + (x1 - x0) * e} ${y0 + (y1 - y0) * e})${rot ? ` rotate(${rot * e})` : ""}${el.id === "ball" ? ` scale(${1 - .45 * e})` : ""}`); if (p < 1) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); }
+const zxy = z => [GX[z % 3], GY[Math.floor(z / 3)]];
+
+function quiz(en2ja, sec, head){
+  return new Promise(res => {
+    const q = ET_WORDS.q(G.used), ov = $("#ov");
+    ov.innerHTML = `<div class="quiz"><div>${head}</div><div class="w">${en2ja ? q.a.en : q.a.ja}</div><div class="o">${q.o.map(w => `<button data-e="${w.en}">${en2ja ? w.ja : w.en}</button>`).join("")}</div><div class="qt"><div id="qb"></div></div></div>`;
+    if (en2ja) ET_WORDS.say(q.a.en);
+    let done = false; const t0 = Date.now();
+    const fin = (ok, b) => { if (done) return; done = true; clearInterval(qtm);
+      ov.querySelectorAll("button").forEach(x => { x.disabled = true; if (x.dataset.e === q.a.en) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+      G.log.push([q.a, ok]); if (!en2ja) ET_WORDS.say(q.a.en);
+      setTimeout(() => { ov.innerHTML = ""; res(ok); }, ok ? 450 : 1300); };
+    ov.querySelectorAll("button").forEach(b => b.onclick = () => fin(b.dataset.e === q.a.en, b));
+    qtm = setInterval(() => { const p = (Date.now() - t0) / (sec * 1000), qb = $("#qb"); if (qb) qb.style.width = Math.max(0, 100 - p * 100) + "%"; if (p >= 1) fin(false, null); }, 60);
+  });
+}
+
+/* ---- キッカー：ねらいマークが動く。シュートで止めた所にける ---- */
+async function kickTurn(){
+  reset(); $("#msg").innerHTML = "🦶 あなたのキック";
+  const ok = await quiz(true, 4.5, "⚡ 正解すると、ねらいがゆっくりになる！この英語の意味は？");
+  const n = G.me.length + G.sp, speed = (ok ? 1.15 : 2.6) + n * .12, wob = (ok ? 4 : 16) + G.sp;
+  $("#msg").innerHTML = ok ? "ねらいマークが角に来たら「シュート！」（角ほど止められにくい）" : `<span style="color:#b03a2e">パワーなし…ねらいが速くてブレる！</span>`;
+  const st = $("#st"), aim = $("#aim"), kick = $("#kick"); aim.style.display = "block"; kick.style.display = "block";
+  const t0 = performance.now(); let raf, ax = 0, ay = 0;
+  const move = now => { const t = (now - t0) / 1000;
+    ax = 200 + Math.sin(t * speed * 2.1) * 150 + R(-wob, wob); ay = 118 + Math.sin(t * speed * 3.3 + 1) * 62 + R(-wob, wob);
+    const k = st.getBoundingClientRect().width / 400; aim.style.left = ax * k + "px"; aim.style.top = ay * k + "px"; raf = requestAnimationFrame(move); };
+  raf = requestAnimationFrame(move);
+  const shot = await new Promise(r => { G.onKick = () => { G.onKick = null; r(true); }; setTimeout(() => { if (G.onKick){ G.onKick = null; r(false); } }, 6000); });
+  cancelAnimationFrame(raf); kick.style.display = "none"; aim.style.display = "none";
+  if (!shot){ ax = 200; ay = 120; }
+  // 判定：枠外？
+  const out = ax < GOAL.x + 4 || ax > GOAL.x + GOAL.w - 4 || ay < GOAL.y + 4;
+  // キーパー：真ん中寄りほど止める。角は止めにくい
+  const edge = Math.min(1, Math.abs(ax - 200) / 140) * .65 + Math.min(1, Math.max(0, (145 - ay)) / 55) * .35;
+  const guessRight = Math.random() < .5 - edge * .25, reach = 1 - edge;
+  const save = !out && (Math.abs(ax - 200) < 32 && ay > 110 ? Math.random() < .85 : (guessRight || Math.random() < G.sp * .03) && Math.random() < .45 + reach * .5 + G.sp * .03);
+  const kx = save ? ax : 200 + (ax > 200 ? -1 : 1) * R(60, 110), ky = save ? ay + 20 : 150;
+  anim($("#kk"), 170, 290, 190, 262, 250);
+  await sleep(200);
+  anim($("#kp"), 200, 140, kx, ky, 380, kx < 200 ? -60 : kx > 200 ? 60 : 0);
+  await anim($("#ball"), 200, 232, out ? ax + (ax < 200 ? -30 : 30) : save ? ax : ax, out ? ay - 30 : ay, 380);
+  const goal = !out && !save;
+  call(out ? "わくの外…" : save ? "止められた！" : (edge > .6 ? "角にズドン！ゴール！！" : "ゴーール！！"), 1500);
+  if (goal){ ET_WORDS.say("Goal!"); ET_SEASON.add("soccer", "goal", 1); }
+  G.me.push(goal ? 1 : 0); upd(); await sleep(1700);
+}
+/* ---- キーパー：シュートの方向にとびつく ---- */
+async function keepTurn(){
+  reset(); $("#msg").innerHTML = "🧤 あなたがキーパー";
+  const ok = await quiz(false, 4.5, "👀 正解すると、相手のねらいが一瞬見える！この日本語を英語で");
+  const n = G.cpu.length + G.sp, z = Math.floor(Math.random() * 6), win = Math.max(340, (ok ? 900 : 560) - n * 40);
+  $("#zn").className = "zone on";
+  $("#msg").innerHTML = ok ? "光った所に、すばやくタップ！" : `<span style="color:#b03a2e">ヒントなし…カンでとびつけ！</span>`;
+  await sleep(R(500, 1100));
+  if (ok){ const b = $("#zn").children[z]; b.classList.add("hint"); setTimeout(() => b.classList.remove("hint"), 260); }
+  anim($("#kk"), 170, 290, 190, 262, 250);
+  const pick = await new Promise(r => { const t0 = Date.now(); G.onZone = i => { G.onZone = null; r({ i, dt: Date.now() - t0 }); }; setTimeout(() => { if (G.onZone){ G.onZone = null; r({ i: -1, dt: win }); } }, win); });
+  $("#zn").className = "zone";
+  const [bx, by] = zxy(z), dive = pick.i >= 0 ? zxy(pick.i) : [200, 140];
+  const sameCol = pick.i >= 0 && pick.i % 3 === z % 3, exact = pick.i === z;
+  const save = exact || (sameCol && Math.random() < .55);
+  anim($("#kp"), 200, 140, dive[0], dive[1] + 10, 260, dive[0] < 200 ? -60 : dive[0] > 200 ? 60 : 0);
+  await anim($("#ball"), 200, 232, bx, by, 300);
+  call(save ? "スーパーセーブ！！" : pick.i < 0 ? "動けなかった…" : "決められた…", 1500);
+  if (save){ ET_WORDS.say("Great save!"); ET_SEASON.add("soccer", "save", 1); }
+  G.cpu.push(save ? 0 : 1); upd(); await sleep(1700);
+}
+function decided(){
+  const m = G.me.reduce((a, b) => a + b, 0), c = G.cpu.reduce((a, b) => a + b, 0), n = G.me.length, k = G.cpu.length;
+  if (n <= 5 && k <= 5){ if (m > c + (5 - k)) return true; if (c > m + (5 - n)) return true; return n === 5 && k === 5 && m !== c; }
+  return n === k && m !== c;
+}
+const SAVE = "et_sc_save", SET_COST = 10;
+function saveG(){ try{ const c = Object.assign({}, G); delete c.onKick; delete c.onZone; localStorage.setItem(SAVE, JSON.stringify(c)); }catch(e){} }
+function loadG(){ try{ return JSON.parse(localStorage.getItem(SAVE)); }catch(e){ return null; } }
+function clearG(){ try{ localStorage.removeItem(SAVE); }catch(e){} }
+function pausePanel(){
+  saveG(); const m = G.me.reduce((a, b) => a + b, 0), c = G.cpu.reduce((a, b) => a + b, 0);
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="big">⏸️ 試合はここでストップ</div>
+  <p style="font-size:22px;font-weight:900">${G.me.length}本目まで　あなた ${m} － ${c} ${G.team}</p>
+  <p>次の2本には <b>🪙${SET_COST}コイン</b> が必要。いまのコイン：<b>${ET_COIN.get()}</b></p>
+  <p>試合はちゃんと記録してあるよ。練習でコインをためたら、<b>この続きから</b>再開できる！</p>
+  <p><a class="btn" href="../renshu/index.html" style="text-decoration:none;display:inline-block">📝 練習してコインをためる</a></p>
+  <p><a href="index.html">← ゲームの一覧</a></p></div>`;
+}
+async function game(resume){
+  if (!resume) G = { sp: ET_SEASON.power("soccer"), team: ET_SEASON.team("soccer"), me:[], cpu:[], used:{}, log:[] };
+  ui(); upd();
+  while (true){
+    if (G.me.length % 2 === 0 && G.me.length === G.cpu.length){
+      const paid = ET_COIN.pay("soccer", SET_COST); document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+      if (!paid) return pausePanel();
+      call(paid === "free" ? "🎟️ 今日の無料" : "🪙 -" + SET_COST, 1100); await sleep(1200);
+    }
+    await kickTurn(); saveG(); if (decided()) break;
+    await keepTurn(); saveG(); if (decided()) break;
+    if (G.me.length === 5 && G.cpu.length === 5) call("サドンデス！", 1400), await sleep(1500);
+  }
+  clearG(); end();
+}
+function end(){
+  const m = G.me.reduce((a, b) => a + b, 0), c = G.cpu.reduce((a, b) => a + b, 0), win = m > c, sr = ET_SEASON.result("soccer", win);
+  const bk = JSON.parse(localStorage.getItem("et_game_sc2") || "{}"); bk.w = (bk.w || 0) + (win ? 1 : 0); bk.l = (bk.l || 0) + (win ? 0 : 1); localStorage.setItem("et_game_sc2", JSON.stringify(bk));
+  const miss = G.log.filter(x => !x[1]).map(x => x[0]).filter((w, i, a) => a.findIndex(y => y.en === w.en) === i);
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="big pop">${win ? "🏆 勝利！" : "😣 負け…"}</div><p style="font-size:26px;font-weight:900;margin:6px 0">あなた ${m} － ${c} ${G.team}</p>
+  ${sr.champ ? `<p class="big pop" style="color:#d7262f">🏆 優勝！！チャンピオン！</p><p>次は、もっと強い${ET_SEASON.lapName("soccer")}がはじまる！</p>` : win ? `<p style="font-weight:800">次の相手：<b>${sr.next}</b></p>` : `<p style="font-weight:800">${G.team}にリベンジしよう！</p>`}
+  <div>${ET_SEASON.ladder("soccer")}</div>${ET_SEASON.titles("soccer").length ? `<p>称号：${ET_SEASON.titles("soccer").join("　")}</p>` : ""}<p class="sub">英語の正解：${G.log.filter(x => x[1]).length} / ${G.log.length}　通算 ${bk.w}勝 ${bk.l}敗</p></div>
+  ${miss.length ? `<div class="card"><b>まちがえた単語</b>（覚えれば、ねらいもヒントも手に入る！）<ul>${miss.map(w => `<li><b>${w.en}</b>　${w.ja}</li>`).join("")}</ul></div>` : ""}
+  <p style="text-align:center"><button class="btn" id="ag">次の試合へ</button></p>
+  <p style="text-align:center"><a href="../renshu/index.html">📝 練習してコインをためる</a></p>`;
+  document.getElementById("ag").onclick = () => game();
+}
+const bk0 = JSON.parse(localStorage.getItem("et_game_sc2") || "{}");
+app.innerHTML = `<div class="card"><div class="big">⚽ PK英語バトル</div>
+<p>🦶 <b>キッカー</b>：英語クイズに正解すると、ねらいマークがゆっくりになる。マークがゴールの<b>角</b>に来た瞬間に「シュート！」。角ほど止められにくい。外にはずれることも…</p>
+<p>🧤 <b>キーパー</b>：英語クイズに正解すると、相手のねらいが<b>一瞬だけ光る</b>。その場所にすばやくタップ！</p>
+<p><b>シーズン戦：6チームに勝って優勝をめざせ！</b>（${ET_SEASON.lapName("soccer")}）</p><div>${ET_SEASON.ladder("soccer")}</div><p>次の相手：<b>${ET_SEASON.team("soccer")}</b></p>${ET_SEASON.titles("soccer").length ? `<p>称号：${ET_SEASON.titles("soccer").join("　")}</p>` : ""}
+<p class="sub">5本ずつ。同点ならサドンデス。相手が進むほど、強くなる。　通算：${bk0.w || 0}勝 ${bk0.l || 0}敗</p>
+<p><b>🪙 2本ごとに10コイン</b>（毎日、最初の2本は無料）。コインがなくなったら試合はストップ。記録は残るので、練習してコインをためたら続きから！</p>
+${loadG() ? `<p style="text-align:center"><button class="btn" id="re">▶ 続きから（${loadG().me.length}本目まで・${loadG().team}）</button></p>` : ""}
+<p style="text-align:center"><button class="btn ${loadG() ? "dark" : ""}" id="go">${loadG() ? "新しい試合をはじめる" : "キックオフ！"}</button></p></div>`;
+document.getElementById("go").onclick = () => { clearG(); game(); };
+if (document.getElementById("re")) document.getElementById("re").onclick = () => { G = loadG(); game(true); };
+window.__sc = () => G;
+}
+</script></body></html>
