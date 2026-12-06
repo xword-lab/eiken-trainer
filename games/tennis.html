@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<script src="../linefix.js"></script>
+<title>英語ラリー・テニス</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sb{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;background:#1d3a2a;color:#fff;border-radius:12px;padding:8px 12px;font-weight:900;align-items:center}
+.sb .pt{background:#f5a623;color:#1d3a2a;border-radius:6px;padding:0 8px;text-align:center;min-width:44px}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#2f7a4a;margin-top:8px}
+canvas{display:block;width:100%;height:auto}
+.call{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:clamp(22px,8vw,36px);font-weight:900;color:#fff;text-shadow:0 3px 0 #1d5b2a,0 0 14px #000;pointer-events:none;padding:0 6px}
+.word{text-align:center;margin-top:8px;min-height:64px}
+.word .w{font-size:32px;font-weight:900;line-height:1.2}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.shots button{font:inherit;font-size:17px;font-weight:800;border:3px solid var(--line);border-radius:14px;padding:12px 4px;background:#fff;color:var(--ink);min-height:74px}
+.shots button small{display:block;font-size:12px;color:var(--sub)}
+.shots button.ok{background:#d7f0e6;border-color:#2bb673}.shots button.ng{background:#ffe1e1;border-color:#e74c3c}
+.shots button:disabled{opacity:.85}
+</style></head><body><main>
+<header><a href="index.html">← ゲーム</a><b>🎾 英語ラリー</b><span class="coin" id="cn">🪙</span></header>
+<div id="app"></div>
+</main>
+<script src="../renshu/exp.js"></script><script src="words.js"></script><script src="../coin.js"></script><script src="season.js"></script>
+<script>
+{
+const app = document.getElementById("app"), $ = s => document.querySelector(s);
+document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+const R = (a, b) => a + Math.random() * (b - a), sleep = ms => new Promise(r => setTimeout(r, ms));
+const SAVE = "et_tn_save", COST = 10, WIN = 5, PER = 3; // 5点先取。3ポイントごとに10コイン
+const PTS = ["0", "15", "30", "40"];
+let G = null;
+const X3 = [120, 240, 360];
+
+/* ---------- 画面 ---------- */
+function ui(){
+  app.innerHTML = `<div class="sb"><div>あなた</div><div></div><div class="pt" id="pt0">0</div><div style="font-size:13px">${G.team}</div><div></div><div class="pt" id="pt1">0</div></div>
+  <div class="stage"><canvas id="cv" width="480" height="600"></canvas><div class="call" id="call"></div></div>
+  <div class="word" id="word"></div><div class="shots" id="shots"></div>`;
+}
+function board(){ $("#pt0").textContent = G.p[0]; $("#pt1").textContent = G.p[1]; }
+function call(t, ms){ const e = $("#call"); e.textContent = t; e.className = "call pop"; if (ms) setTimeout(() => { if (e.textContent === t) e.textContent = ""; }, ms); }
+function draw(ball, me, cpu){
+  const c = $("#cv").getContext("2d");
+  c.fillStyle = "#2f7a4a"; c.fillRect(0, 0, 480, 600);
+  c.fillStyle = "#3d8f5a"; c.fillRect(60, 40, 360, 520);
+  c.strokeStyle = "#fff"; c.lineWidth = 4; c.strokeRect(60, 40, 360, 520); c.strokeRect(100, 40, 280, 520);
+  c.beginPath(); c.moveTo(100, 170); c.lineTo(380, 170); c.moveTo(100, 430); c.lineTo(380, 430); c.moveTo(240, 170); c.lineTo(240, 430); c.stroke();
+  c.fillStyle = "#e9e9e9"; c.fillRect(40, 296, 400, 8); c.fillStyle = "rgba(255,255,255,.35)"; for (let i = 0; i < 20; i++) c.fillRect(42 + i * 20, 290, 2, 14);
+  const ply = (x, y, col) => { c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(x, y + 18, 16, 6, 0, 0, 7); c.fill(); c.fillStyle = "#f6d2b0"; c.beginPath(); c.arc(x, y - 18, 10, 0, 7); c.fill(); c.fillStyle = col; c.fillRect(x - 9, y - 8, 18, 22); c.strokeStyle = "#333"; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 10, y); c.lineTo(x + 24, y - 12); c.stroke(); c.strokeStyle = "#d7262f"; c.beginPath(); c.ellipse(x + 28, y - 16, 7, 9, .6, 0, 7); c.stroke(); };
+  ply(cpu, 70, "#2e86c1"); ply(me, 540, "#d7262f");
+  if (ball){ c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(ball.x, ball.y + 10, 7, 3, 0, 0, 7); c.fill(); c.fillStyle = "#e8f54a"; c.beginPath(); c.arc(ball.x, ball.y - ball.h, 7 + ball.h * .05, 0, 7); c.fill(); }
+}
+function fly(x0, y0, x1, y1, ms, h, trail){ return new Promise(r => { const t0 = performance.now(), pts = []; const f = n => { const p = Math.min(1, (n - t0) / ms); G.bx = x0 + (x1 - x0) * p; G.by = y0 + (y1 - y0) * p; G.cpuX += (Math.min(380, Math.max(100, G.tx)) - G.cpuX) * (trail ? .02 : .08);
+  const hh = Math.sin(p * Math.PI) * h; draw({ x: G.bx, y: G.by, h: hh }, G.meX, G.cpuX);
+  if (trail){ pts.push([G.bx, G.by - hh]); const c = $("#cv").getContext("2d"); c.save(); c.lineCap = "round";
+    [[18, "rgba(255,240,120,.25)"], [9, "rgba(255,255,200,.6)"], [3, "#fff"]].forEach(([w, col]) => { c.strokeStyle = col; c.lineWidth = w; c.shadowColor = "#fff36b"; c.shadowBlur = 20; c.beginPath(); pts.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); }); c.restore(); }
+  if (p < 1 && !G.cut) requestAnimationFrame(f); else r(p); }; requestAnimationFrame(f); }); }
+
+/* ---------- 1ポイント ---------- */
+async function point(){
+  G.meX = 240; G.cpuX = 240; G.tx = 240; G.lastDir = null; let rally = 0;
+  const lvl = G.sp;
+  // あいてのサーブ・返球から始まる
+  let from = R(150, 330);
+  while (true){
+    const spread = Math.min(1, .35 + (ET_SEASON.stage("tennis") - 1) * .13 + rally * .03), to = 240 + (Math.random() * 2 - 1) * 120 * spread; // 勝ち進むほど、左右にふってくる
+    const T = Math.max(1500, 3300 - rally * 120 - lvl * 120);
+    G.cut = false;
+    const q = ET_WORDS.q(G.used);
+    const flight = fly(from, 80, to, 540, T, 70);
+    // ネットをこえたら単語が出る
+    await sleep(T * .3);
+    const res = await new Promise(res => {
+      const en2ja = Math.random() < .5;
+      $("#word").innerHTML = `<div class="sub">${en2ja ? "この英語の意味のほうへ打ち返せ！" : "この日本語の英語のほうへ打ち返せ！"}</div><div class="w">${en2ja ? q.a.en : q.a.ja}</div>`;
+      if (en2ja) ET_WORDS.say(q.a.en);
+      $("#shots").innerHTML = q.o.map((w, i) => `<button data-i="${i}">${["⬅️","⬆️","➡️"][i]} ${en2ja ? w.ja : w.en}<small>${["ストレート左","センター","クロス右"][i]}</small></button>`).join("");
+      const t0 = performance.now(), lim = T * .7;
+      let done = false;
+      const fin = (i, b) => { if (done) return; done = true;
+        const ai = q.o.findIndex(w => w.en === q.a.en), ok = i === ai, left = Math.max(0, 1 - (performance.now() - t0) / lim);
+        $("#shots").querySelectorAll("button").forEach((x, j) => { x.disabled = true; if (j === ai) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+        G.log.push([q.a, ok]); if (!en2ja) ET_WORDS.say(q.a.en);
+        res({ ok, i, left }); };
+      $("#shots").querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); fin(+b.dataset.i, b); }));
+      setTimeout(() => fin(-1, null), lim);
+    });
+    // 自分が走って打つ
+    G.meX = to;
+    await flight;
+    if (!res.ok){ $("#word").innerHTML = ""; $("#shots").innerHTML = ""; call(res.i < 0 ? "間に合わない！" : "ネット！ミス…", 1200); await sleep(1300); return 1; }
+    rally++;
+    // 打ち返し：早く正解するほど、角ほど、強い
+    const dir = X3[res.i], power = res.left, corner = res.i !== 1 ? .12 : 0;
+    // 相手を片側に走らせたあと、反対の空いたところに打つと「オープンコート」でとても取りにくい
+    const open = G.lastDir != null && G.lastDir !== 1 && res.i !== 1 && res.i !== G.lastDir ? .3 : 0;
+    G.lastDir = res.i;
+    if (open) call("オープンコート！", 900);
+    G.tx = dir; G.cut = false;
+    const reach = .82 - power * .45 - corner - open + lvl * .035 - Math.max(0, rally - 6) * .02, scored = Math.random() > reach, big = scored && power > .55;
+    $("#word").innerHTML = ""; $("#shots").innerHTML = "";
+    if (big){ call("", 0); $("#cv").style.filter = "saturate(1.4) brightness(1.1)"; }
+    const T2 = big ? 2600 : Math.max(700, 1500 - power * 600);   // 決めた一球は、時間がゆっくりになって光の線を引く
+    await fly(to, 540, dir, 80, T2, 60, big);
+    $("#cv").style.filter = "";
+    if (scored){
+      if (big){ ET_SEASON.add("tennis", "win", 1); call("ウィナー！！", 1500); ET_WORDS.say("Winner!"); } else call("ポイント！", 1100);
+      if (rally > (G.maxRally || 0)) G.maxRally = rally;
+      await sleep(1300); return 0;
+    }
+    from = dir;
+  }
+}
+function winGame(i){
+  const [a, b] = G.p, me = i === 0 ? a : b, op = i === 0 ? b : a;
+  return me >= 4 && me - op >= 2;
+}
+/* ---------- 試合（コインは2ゲームごと） ---------- */
+function saveG(){ try{ localStorage.setItem(SAVE, JSON.stringify(G)); }catch(e){} }
+function loadG(){ try{ return JSON.parse(localStorage.getItem(SAVE)); }catch(e){ return null; } }
+function clearG(){ try{ localStorage.removeItem(SAVE); }catch(e){} }
+function pausePanel(){
+  saveG();
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="big">⏸️ 試合はここでストップ</div>
+  <p style="font-size:22px;font-weight:900">あなた ${G.p[0]} － ${G.p[1]}　${G.team}</p>
+  <p>次の3ポイントには <b>🪙${COST}コイン</b> が必要。いまのコイン：<b>${ET_COIN.get()}</b></p>
+  <p>試合はちゃんと記録してあるよ。練習でコインをためたら、<b>この続きから</b>再開できる！</p>
+  <p><a class="btn" href="../renshu/index.html" style="text-decoration:none;display:inline-block">📝 練習してコインをためる</a></p>
+  <p><a href="index.html">← ゲームの一覧</a></p></div>`;
+}
+async function game(resume){
+  if (!resume) G = { sp: ET_SEASON.power("tennis"), team: ET_SEASON.team("tennis"), p:[0,0], paidAt:[], used:{}, log:[], maxRally:0 };
+  ui(); board(); draw(null, 240, 240);
+  while (G.p[0] < WIN && G.p[1] < WIN){
+    if ((G.p[0] + G.p[1]) % PER === 0 && !G.paidAt?.includes(G.p[0] + G.p[1])){
+      const paid = ET_COIN.pay("tennis", COST); document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+      if (!paid) return pausePanel();
+      G.paidAt = (G.paidAt || []).concat(G.p[0] + G.p[1]);
+      call(paid === "free" ? "🎟️ 今日の無料" : "🪙 -" + COST, 1100); await sleep(1200);
+    }
+    const w = await point(); G.p[w]++; board();
+    saveG();
+  }
+  clearG(); end();
+}
+function end(){
+  const win = G.p[0] > G.p[1], sr = ET_SEASON.result("tennis", win);
+  const s0 = ET_SEASON.get("tennis"); if ((G.maxRally || 0) > (s0.rally || 0)) ET_SEASON.add("tennis", "rally", G.maxRally - (s0.rally || 0));
+  const miss = G.log.filter(x => !x[1]).map(x => x[0]).filter((w, i, a) => a.findIndex(y => y.en === w.en) === i);
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="big pop">${win ? "🏆 勝利！" : "😣 負け…"}</div>
+  <p style="font-size:26px;font-weight:900;margin:6px 0">あなた ${G.p[0]} － ${G.p[1]} ${G.team}</p><p class="sub">英語の正解：${G.log.filter(x => x[1]).length} / ${G.log.length}　いちばん長いラリー：${G.maxRally || 0}回</p>
+  ${sr.champ ? `<p class="big pop" style="color:#d7262f">🏆 優勝！！チャンピオン！</p><p>次は、もっと強い${ET_SEASON.lapName("tennis")}がはじまる！</p>` : win ? `<p style="font-weight:800">次の相手：<b>${sr.next}</b></p>` : `<p style="font-weight:800">${G.team}にリベンジしよう！</p>`}
+  <div>${ET_SEASON.ladder("tennis")}</div>${ET_SEASON.titles("tennis").length ? `<p>称号：${ET_SEASON.titles("tennis").join("　")}</p>` : ""}</div>
+  ${miss.length ? `<div class="card"><b>まちがえた単語</b>（覚えれば、もっと強いショットが打てる！）<ul>${miss.map(w => `<li><b>${w.en}</b>　${w.ja}</li>`).join("")}</ul></div>` : ""}
+  <p style="text-align:center"><button class="btn" id="ag">次の試合へ</button></p>
+  <p style="text-align:center"><a href="../renshu/index.html">📝 練習してコインをためる</a></p>`;
+  document.getElementById("ag").onclick = () => game();
+}
+app.innerHTML = `<div class="card"><div class="big">🎾 英語ラリー</div>
+<p><b>シーズン戦：6人に勝って優勝をめざせ！</b>（${ET_SEASON.lapName("tennis")}）</p><div>${ET_SEASON.ladder("tennis")}</div><p>次の相手：<b>${ET_SEASON.team("tennis")}</b></p>
+${ET_SEASON.titles("tennis").length ? `<p>称号：${ET_SEASON.titles("tennis").join("　")}</p>` : ""}
+<p>ボールがネットをこえたら、英語が出る。<b>正しい答えのボタン</b>で打ち返そう。ボタンの場所（左・センター・右）に打つよ。</p>
+<p><b>早く答えるほど強いショット</b>、<b>左右の角</b>ほど相手はとりにくい。<b>右に走らせて、空いた左に決める</b>と「オープンコート！」で、もっと決まりやすい。まちがえる・間に合わないとミス。ラリーが続くほど、球は速くなる！</p>
+<p><b>決めた一球は、時間がゆっくりになって、ボールが光の線を引く！</b>勝つほど、相手が左右にふってくる。</p><p class="sub">5点先取。<b>🪙 3ポイントごとに10コイン</b>（毎日さいしょの3ポイントは無料）。コインがなくなったら試合はストップ、記録は残るので続きから！</p>
+${loadG() ? `<p style="text-align:center"><button class="btn" id="re">▶ 続きから（${loadG().p[0]}－${loadG().p[1]}・${loadG().team}）</button></p>` : ""}
+<p style="text-align:center"><button class="btn ${loadG() ? "dark" : ""}" id="go">${loadG() ? "新しい試合をはじめる" : "試合開始！"}</button></p></div>`;
+document.getElementById("go").onclick = () => { clearG(); game(); };
+if (document.getElementById("re")) document.getElementById("re").onclick = () => { G = loadG(); game(true); };
+window.__tn = () => G;
+}
+</script></body></html>

@@ -1,0 +1,77 @@
+/* =========================================================
+   ごほうび作品のコイン・回数の管理（コインは ../../coin.js）
+   ========================================================= */
+(function () {
+  var COST = { town:30, yorimichi:30, gakki:25, film:50, mini_clock:12, mini_bingo:12, mini_puzzle:12, mini_weather:12, mini_ten:12, museum:50, f87:120 };
+  // 作品の一覧（値段は config.js の REWARD_COSTS があればそちらを使う）
+  var ITEMS = {
+    town:   {title: "街に明かりをつける", kind: "plays", cost: COST.town || 120, n: 5},
+    yorimichi: {title: "より道の旅", kind: "plays", cost: COST.yorimichi || 120, n: 5},
+    gakki:  {title: "にじいろ木琴",       kind: "own",   cost: COST.gakki || 100},
+    film01: {title: "The Lost Umbrella", kind: "own", cost: COST.film || 200},
+    film02: {title: "My Robot Friend", kind: "own", cost: COST.film || 200},
+    film03: {title: "The Night Train to the Stars", kind: "own", cost: COST.film || 200},
+    mini_clock: {title: "時計あわせ", kind: "plays", cost: COST.mini_clock || 50, n: 5},
+    mini_bingo: {title: "単語ビンゴ", kind: "plays", cost: COST.mini_bingo || 50, n: 5},
+    mini_puzzle: {title: "英語パズル", kind: "plays", cost: COST.mini_puzzle || 50, n: 5},
+    mini_weather: {title: "天気予報キャスター", kind: "plays", cost: COST.mini_weather || 50, n: 5},
+    mini_ten: {title: "10秒ダッシュ", kind: "plays", cost: COST.mini_ten || 50, n: 5},
+    museum: {title: "なくしもの博物館",   kind: "own",   cost: COST.museum || 200},
+    f87:    {title: "87階の展望室",       kind: "own",   cost: COST.f87 || 500}
+  };
+  var PROTO = false;   // このアプリのコインを使う
+  var PLAY_KEY = "et_rewards_v1";
+  var RUN_MS = 3 * 60 * 1000;   // 1回のゲームとみなす時間
+
+  function load() {
+    try { var x = JSON.parse(localStorage.getItem(PLAY_KEY)); if (x && x.v === 1) return x; } catch (e) {}
+    return {v: 1, points: 1000, own: {}, plays: {}, active: {}};
+  }
+  function keep(x) { try { localStorage.setItem(PLAY_KEY, JSON.stringify(x)); return true; } catch (e) { return false; } }
+
+  function tester() { return false; }
+  function points() { return window.ET_COIN ? ET_COIN.get() : 0; }
+  function pay(n, why) {
+    return window.ET_COIN ? ET_COIN.spend(n) : false;
+  }
+
+  var RW = {
+    PROTO: PROTO, ITEMS: ITEMS,
+    points: points,
+    // コインを直接使う（恐竜のおせわなど、回数ではなく1回ごとに払うもの）。足りなければ false
+    pay: function (n, why) { return pay(n, why); },
+    registered: function () { return true; },
+    isTester: tester,
+    owns: function (id) { return tester() || !!load().own[id]; },
+    plays: function (id) { return load().plays[id] || 0; },
+    // 買う。plays は残り0回のときだけ買える（5回にもどる）。own は1回だけ
+    buy: function (id) {
+      var it = ITEMS[id]; if (!it) return {ok: false, msg: "見つかりません"};
+      var x = load();
+      if (it.kind === "own" && (x.own[id] || tester())) return {ok: true, already: true};
+      if (it.kind === "plays" && (x.plays[id] || 0) > 0) return {ok: false, msg: "まだ " + x.plays[id] + " 回のこっています。使い切ってから買い直してね。"};
+      if (!pay(it.cost, (it.kind === "plays" ? "ゲーム：" : "本：") + it.title)) return {ok: false, msg: "コインが足りません（" + it.cost + "コイン必要）。練習でためよう！"};
+      x = load();   // pay で書きかわった試作ポイントを読み直す
+      if (it.kind === "own") x.own[id] = Date.now(); else x.plays[id] = it.n;
+      keep(x); return {ok: true};
+    },
+    // ゲームを実際に始めたときだけ1回へらす。
+    // 遊んでいる途中で再読み込み・とじてしまったときは、始めてから3分以内なら同じ回としてへらさない
+    start: function (id) {
+      var x = load(); var a = x.active[id];
+      if (a && Date.now() - a < RUN_MS) return {ok: true, resumed: true, left: x.plays[id] || 0};
+      if (!tester()) {
+        if ((x.plays[id] || 0) <= 0) return {ok: false, left: 0};
+        x.plays[id]--;
+      }
+      x.active[id] = Date.now(); keep(x);
+      return {ok: true, left: x.plays[id] || 0};
+    },
+    activeRun: function (id) { var a = load().active[id]; return !!(a && Date.now() - a < RUN_MS); },
+    finish: function (id) { var x = load(); delete x.active[id]; keep(x); },
+    // 試作用：ポイントと記録をはじめにもどす
+    protoReset: function () { if (PROTO) { try { localStorage.removeItem(PLAY_KEY); } catch (e) {} } },
+    protoAdd: function (n) { if (PROTO) { var x = load(); x.points += n; keep(x); } }
+  };
+  window.RW = RW;
+})();

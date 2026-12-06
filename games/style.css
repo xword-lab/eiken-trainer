@@ -1,0 +1,17 @@
+:root{--ink:#3a3530;--sub:#7a6f64;--paper:#fffdf8;--bg:#fff8ec;--line:#eadfcd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Klee One","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:8px}
+header a{color:var(--ink);text-decoration:none;font-weight:800;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--paper)}
+.coin{font-weight:900;background:#fff3c4;border:2px solid #f3c77a;border-radius:999px;padding:4px 12px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+.btn{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 22px;background:#ff6f91;color:#fff;cursor:pointer;font-size:18px}
+.btn.dark{background:#3a3530}
+.btn:disabled{opacity:.4}
+.sub{color:var(--sub);font-size:14px}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button{font:inherit;font-size:22px;font-weight:800;border:3px solid var(--line);border-radius:16px;padding:12px;background:#fff;color:var(--ink);cursor:pointer}
+.opts button.ok{background:#d7f0e6;border-color:#2bb673}.opts button.ng{background:#ffe1e1;border-color:#e74c3c}
+.big{font-size:34px;font-weight:900;text-align:center;line-height:1.3}
+.pop{animation:pop .5s ease-out}@keyframes pop{0%{transform:scale(1.8);opacity:0}100%{transform:scale(1);opacity:1}}

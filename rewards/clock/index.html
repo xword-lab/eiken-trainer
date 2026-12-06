@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>時計あわせ ― ロンドンの時計塔をなおせ！</title>
+<style>
+/* 白黒のペン画に合わせた画面。大事な瞬間だけ黄色 */
+:root{--ink:#111;--paper:#fff;--accent:#ffcc00;--soft:#f2f2f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip}
+button,a.btn{font:inherit;font-weight:800;min-height:48px;padding:8px 18px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.main{background:var(--ink);color:var(--paper)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a.btn:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:3px solid var(--ink)}
+header a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:6px 10px}
+#wallet{font-size:13px;font-weight:800;text-align:right}
+.scene{position:relative;max-width:980px;margin:10px auto;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:linear-gradient(#333,#111)}
+.scene img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#bgLit{opacity:0;transition:opacity .8s}
+.hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:3}
+.pill{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:2px 10px;font-weight:800;font-size:14px}
+.pill.hot{background:var(--accent)}
+.clockwrap{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:min(46%,330px);aspect-ratio:1;z-index:2;touch-action:none;cursor:grab}
+@media(max-width:640px){.scene{aspect-ratio:1/1}.clockwrap{width:66%;top:44%}}
+.clockwrap svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 0 #000)}
+.talk{position:absolute;left:8px;bottom:8px;display:flex;align-items:flex-end;gap:6px;z-index:3;max-width:60%}
+.talk img{width:clamp(60px,14vw,120px);height:auto}
+.bubble{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 12px;font-weight:800;font-size:clamp(15px,2.6vw,22px)}
+.bubble small{display:block;font-weight:600;font-size:12px}
+.flash{position:absolute;inset:0;background:var(--accent);opacity:0;pointer-events:none;z-index:4;transition:opacity .5s}
+.below{max-width:980px;margin:0 auto;padding:4px 12px 20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.msg{width:100%;text-align:center;font-weight:800;min-height:1.6em;font-size:18px}
+.panel{max-width:620px;margin:16px auto;padding:18px;border:3px solid var(--ink);border-radius:16px;text-align:center}
+.panel h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px;line-height:1.15}
+.panel p{margin:6px 0}
+.big{font-size:44px;font-weight:900}
+.newbest{background:var(--accent);border:3px solid var(--ink);border-radius:12px;padding:6px 12px;display:inline-block;font-weight:900;animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:600px){.clockwrap{width:58%;top:46%}.talk{max-width:100%;right:8px}.bubble{font-size:15px}}
+footer{text-align:center;font-size:12px;padding:6px 0 18px}footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><a href="../../games/index.html">← もどる</a><b>🕰️ 時計あわせ</b><span id="wallet"></span></header>
+<main id="app"></main>
+<footer></footer>
+
+<script src="../../coin.js"></script>
+<script src="../../tt-shim.js"></script>
+<script src="../rw.js?v=2.30"></script>
+<script>
+{
+const ID = "mini_clock", KEY = "tt_mini_v1", N = 10, LIMIT = 15;
+const NUM = ["twelve","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+const MIN = {0:"o'clock",10:"ten",15:"fifteen",20:"twenty",30:"thirty",40:"forty",45:"forty-five",50:"fifty"};
+const POOL = [[0,30],[0,30,15,45],[0,10,15,20,30,40,45,50]];
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function rec(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function saveBest(sc){ const r = rec(); r.clock = r.clock || {}; const old = r.clock.best || 0; if (sc > old) r.clock.best = sc; r.clock.plays = (r.clock.plays||0)+1; try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} return sc > old; }
+function wallet(){ $("#wallet").textContent = (RW.PROTO ? "試作 " : "") + RW.points() + "コイン　のこり" + (RW.isTester() ? "∞" : RW.plays(ID)) + "回"; }
+
+// 英語の読み上げ
+function say(t){ try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .9; const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
+// 鐘と効果音（音ファイルなし）
+let ac = null;
+function tone(f, d, type = "sine", g = .25){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(g, ac.currentTime); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); }catch(e){} }
+const bell = () => { tone(523,1.6); setTimeout(()=>tone(659,1.6),180); setTimeout(()=>tone(784,2),360); };
+const buzz = () => tone(140,.35,"square",.12);
+
+function phrase(h, m){ return "It's " + NUM[h] + (m === 0 ? " o'clock." : " " + MIN[m] + "."); }
+function jp(h, m){ return h + "時" + (m ? m + "分" : "ちょうど"); }
+
+// ---------- 入口 ----------
+function home(msg = ""){
+  wallet();
+  const r = rec().clock || {};
+  const reg = RW.registered(), left = RW.isTester() ? 99 : RW.plays(ID);
+  let btn;
+  if (!reg) btn = `<p>ページを開きなおしてね。</p><a class="btn" href="../../games/index.html">ゲーム一覧へ</a>`;
+  else if (left > 0 || RW.activeRun(ID)) btn = `<button class="main" id="go">▶ スタート</button>`;
+  else if (RW.PROTO) btn = `<button class="main" id="buy">${RW.ITEMS[ID].cost}コインで5回分を買う</button>`;
+  else btn = `<p>コインのページで、5回分（${RW.ITEMS[ID].cost}コイン）を買ってね。</p><a class="btn" href="../../games/index.html">コインのページへ</a>`;
+  app.innerHTML = `<div class="panel"><h1>ロンドンの時計塔をなおせ！</h1>
+  <p>町の時計塔がくるってしまった！<br>町の人が英語で言う時刻に、<b>長い針を指で回して</b>合わせよう。</p>
+  <p>全部で${N}問。1問${LIMIT}秒。早く合わせるほど高得点！</p>
+  <p>自己ベスト：<b>${r.best || 0}</b> 点</p>
+  ${btn}<p class="msg">${esc(msg)}</p></div>`;
+  $("#go")?.addEventListener("click", start);
+  $("#buy")?.addEventListener("click", () => { const r = RW.buy(ID); home(r.ok ? "5回分を買いました。" : r.msg); });
+}
+
+// ---------- ゲーム ----------
+let G = null, tick = null;
+function start(){
+  const s = RW.start(ID);
+  if (!s.ok) return home("のこりの回数がありません。");
+  G = { q:0, score:0, combo:0, ok:0, h:12, m:0, total:0, lock:false };
+  wallet(); draw(); next();
+}
+function draw(){
+  app.innerHTML = `<div class="scene" id="scene">
+    <img class="bg" src="img/bg_dark.webp" alt="" onerror="this.remove()">
+    <img class="bg" id="bgLit" src="img/bg_lit.webp" alt="" onerror="this.remove()">
+    <div class="hud"><span class="pill" id="qn"></span><span class="pill" id="combo"></span><span class="pill" id="time"></span><span class="pill" id="sc"></span></div>
+    <div class="clockwrap" id="clock">${face()}</div>
+    <div class="talk"><img id="who" src="img/person_1.webp" alt="" onerror="this.style.display='none'"><div class="bubble" id="bubble"></div></div>
+    <div class="flash" id="flash"></div>
+  </div>
+  <div class="below"><button id="hear">🔊 もう一度聞く</button><button class="main" id="ok">これでOK！</button>
+  <button id="hdn" aria-label="1時間もどす">◀ 1時間</button><button id="hup" aria-label="1時間すすめる">1時間 ▶</button>
+  <p class="msg" id="msg"></p></div>`;
+  $("#hear").onclick = () => say(G.text);
+  $("#ok").onclick = () => judge(false);
+  $("#hdn").onclick = () => { if (!G.lock) { G.h = (G.h + 10) % 12 + 1; hands(); } };
+  $("#hup").onclick = () => { if (!G.lock) { G.h = G.h % 12 + 1; hands(); } };
+  dragSetup();
+}
+function face(){
+  let t = "";
+  for (let i = 0; i < 60; i++){ const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 86 : 80; t += `<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+90*Math.sin(a)}" y2="${100-90*Math.cos(a)}" stroke="#111" stroke-width="${i%5?1.5:4}"/>`; }
+  for (let i = 1; i <= 12; i++){ const a = i * 30 * Math.PI / 180; t += `<text x="${100+68*Math.sin(a)}" y="${100-68*Math.cos(a)+6}" text-anchor="middle" font-size="17" font-weight="900" font-family="Georgia,serif">${i}</text>`; }
+  return `<svg viewBox="0 0 200 200" aria-label="時計"><circle cx="100" cy="100" r="96" fill="#fff" stroke="#111" stroke-width="6"/>${t}
+  <line id="hh" x1="100" y1="100" x2="100" y2="52" stroke="#111" stroke-width="9" stroke-linecap="round"/>
+  <line id="mh" x1="100" y1="100" x2="100" y2="24" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="100" cy="100" r="7" fill="#111"/><circle id="knob" cx="100" cy="24" r="9" fill="#ffcc00" stroke="#111" stroke-width="3"/></svg>`;
+}
+function hands(){
+  const ma = G.m * 6, ha = (G.h % 12) * 30 + G.m / 2;
+  $("#mh").setAttribute("transform", `rotate(${ma} 100 100)`);
+  $("#knob").setAttribute("transform", `rotate(${ma} 100 100)`);
+  $("#hh").setAttribute("transform", `rotate(${ha} 100 100)`);
+}
+function dragSetup(){
+  const el = $("#clock"); let on = false;
+  const ang = e => { const r = el.getBoundingClientRect(); const x = e.clientX - (r.left + r.width/2), y = e.clientY - (r.top + r.height/2); return (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; };
+  const move = e => {
+    if (!on || G.lock) return;
+    const nm = Math.round(ang(e) / 30) * 5 % 60;
+    if (nm === G.m) return;
+    // 12をまたいだら時間も動かす（長針と一緒に短針が自然に動く）
+    if (G.m >= 45 && nm <= 10) G.h = G.h % 12 + 1;
+    else if (G.m <= 10 && nm >= 45) G.h = (G.h + 10) % 12 + 1;
+    G.m = nm; hands(); tone(1200,.03,"square",.04);
+  };
+  el.addEventListener("pointerdown", e => { on = true; el.setPointerCapture(e.pointerId); move(e); });
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerup", () => on = false);
+  el.addEventListener("pointercancel", () => on = false);
+}
+function next(){
+  if (G.q >= N) return finish();
+  const pool = POOL[G.q < 3 ? 0 : G.q < 6 ? 1 : 2];
+  let th, tm;
+  do { th = 1 + Math.floor(Math.random() * 12); tm = pool[Math.floor(Math.random() * pool.length)]; } while (th === G.h && tm === G.m);
+  Object.assign(G, { th, tm, text: phrase(th, tm), lock:false, left: LIMIT, t0: Date.now() });
+  $("#who").src = "img/person_" + (1 + G.q % 3) + ".webp"; $("#who").style.display = "";
+  $("#bubble").innerHTML = esc(G.text);
+  $("#qn").textContent = `${G.q + 1} / ${N} 問`;
+  $("#combo").textContent = G.combo > 1 ? `🔥 ${G.combo}コンボ` : "コンボ 0";
+  $("#combo").classList.toggle("hot", G.combo > 1);
+  $("#sc").textContent = G.score + " 点";
+  $("#msg").textContent = "長い針を指で回して合わせよう";
+  $("#ok").disabled = false;
+  hands(); say(G.text);
+  clearInterval(tick);
+  tick = setInterval(() => { G.left = Math.max(0, LIMIT - (Date.now() - G.t0) / 1000); $("#time").textContent = "⏱ " + Math.ceil(G.left) + "秒"; $("#time").classList.toggle("hot", G.left < 5); if (G.left <= 0) judge(true); }, 200);
+}
+function judge(timeout){
+  if (G.lock) return; G.lock = true; clearInterval(tick); $("#ok").disabled = true;
+  const right = !timeout && (G.h % 12) === (G.th % 12) && G.m === G.tm;
+  if (right){
+    G.combo++; G.ok++;
+    const add = 100 + Math.round(G.left * 10) + (G.combo > 1 ? 20 * (G.combo - 1) : 0);
+    G.score += add;
+    $("#msg").textContent = `ゴーン！ せいかい！ ＋${add}点（${jp(G.th, G.tm)}）`;
+    bell(); const f = $("#flash"); f.style.opacity = .55; setTimeout(() => f.style.opacity = 0, 400);
+    const lit = $("#bgLit"); if (lit) lit.style.opacity = G.ok / N;
+  } else {
+    G.combo = 0; buzz();
+    $("#msg").textContent = (timeout ? "時間切れ！ " : "おしい！ ") + `正しくは ${jp(G.th, G.tm)}。`;
+    G.h = G.th; G.m = G.tm; hands();
+  }
+  $("#sc").textContent = G.score + " 点";
+  G.q++;
+  setTimeout(next, right ? 1500 : 2300);
+}
+function finish(){
+  clearInterval(tick); RW.finish(ID); wallet();
+  const nb = saveBest(G.score);
+  const all = G.ok === N;
+  if (nb || all) bell();
+  app.innerHTML = `<div class="panel"><h1>${all ? "町じゅうに明かりがもどった！" : "今日の修理はここまで"}</h1>
+  <p>せいかい ${G.ok} / ${N}</p><p class="big">${G.score} 点</p>
+  ${nb ? `<p class="newbest">🎉 自己ベスト更新！</p>` : `<p>自己ベスト：${rec().clock.best} 点</p>`}
+  <p><button class="main" id="again">もう一度</button> <a class="btn" href="../../games/index.html">もどる</a></p></div>`;
+  $("#again").onclick = () => home();
+}
+home();
+}
+</script>
+</body>
+</html>

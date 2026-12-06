@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天気予報キャスター ― きみがお天気キャスター！</title>
+<style>
+:root{--ink:#111;--paper:#fff;--accent:#ffcc00;--hit:#ff5a36;--miss:#c9c9c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip}
+button,a.btn{font:inherit;font-weight:800;min-height:48px;padding:8px 18px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.main{background:var(--ink);color:var(--paper)}
+button.on{background:var(--accent)}
+button:focus-visible,a.btn:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:3px solid var(--ink)}
+header a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:6px 10px}
+#wallet{font-size:13px;font-weight:800;text-align:right}
+
+.scene{position:relative;max-width:980px;margin:10px auto;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#123}
+.scene img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.screen{position:absolute;left:43%;top:8%;width:54%;height:59%;z-index:1}
+.map{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:96%;aspect-ratio:716/800}
+.map img.jp{width:100%;height:100%}
+.city{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none}
+.city img{width:clamp(30px,6.5vw,66px);aspect-ratio:1;filter:drop-shadow(0 2px 2px #0006)}
+.city b{background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:0 5px;font-size:clamp(9px,1.6vw,14px);white-space:nowrap}
+.city.now b{background:var(--accent);animation:pulse .7s infinite}
+.city em{font-style:normal;font-weight:900;font-size:clamp(9px,1.6vw,14px);background:#222;color:#fff;border-radius:6px;padding:0 5px;margin-top:2px}
+.city em.ok{background:#1a8f3c}.city em.ng{background:#d33}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.caster{position:absolute;left:10%;bottom:0;height:70%;z-index:3}
+.prop{position:absolute;z-index:2;display:none}
+.prop.on{display:block;animation:pop .6s}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.1)}}
+.p1{left:0;bottom:1%;height:34%}.p2{left:32%;bottom:1%;height:36%}.p3{right:2%;bottom:2%;height:24%}
+.hudw{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:5}
+.hudw span{background:var(--paper);border:2px solid var(--ink);border-radius:99px;padding:2px 10px;font-weight:800;font-size:clamp(12px,2.2vw,16px)}
+.dark{position:absolute;inset:0;z-index:4;background:radial-gradient(ellipse 30% 55% at 24% 60%,transparent 0 60%,#000c 100%);opacity:0;transition:opacity .8s;pointer-events:none}
+.dark.on{opacity:1}
+.onair{position:absolute;top:8px;right:8px;z-index:6;background:#e11;color:#fff;font-weight:900;border-radius:8px;padding:2px 10px;display:none;animation:blink 1s infinite}
+.onair.on{display:block}
+@keyframes blink{50%{opacity:.4}}
+.tele{position:absolute;left:2%;right:2%;bottom:3%;z-index:6;background:#fffe;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-weight:900;font-size:clamp(15px,3vw,24px);text-align:center;display:none}
+.tele small{display:block;font-weight:700;font-size:.7em;color:#444}
+.tele.on{display:block}
+.ask{max-width:980px;margin:6px auto;padding:0 12px;text-align:center}
+.ask p{margin:4px 0;font-weight:800;font-size:clamp(16px,3.4vw,22px)}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:720px;margin:6px auto}
+.choices button{font-size:clamp(18px,3.8vw,26px);min-height:60px}
+.panel{max-width:620px;margin:16px auto;padding:18px;border:3px solid var(--ink);border-radius:16px;text-align:center}
+.panel h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px;line-height:1.15}
+.panel p{margin:6px 0}
+.big{font-size:44px;font-weight:900}
+.newbest{background:var(--accent);border:3px solid var(--ink);border-radius:12px;padding:6px 12px;display:inline-block;font-weight:900}
+.prev{max-width:420px;margin:8px auto;border:3px solid var(--ink);border-radius:12px;overflow:hidden;aspect-ratio:16/9;position:relative}
+.prev img{width:100%;height:100%;object-fit:cover}
+.sets{display:flex;justify-content:center;gap:10px;margin:8px 0}
+.sets span{border:2px solid var(--ink);border-radius:10px;padding:4px 8px;font-weight:800;font-size:14px}
+.sets span.off{opacity:.35}
+@media(max-width:640px){.scene{aspect-ratio:4/3}.screen{left:38%;width:61%;top:5%;height:62%}.caster{left:4%;height:62%}.choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+footer{text-align:center;font-size:12px;padding:6px 0 18px}footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><a href="../../games/index.html">← もどる</a><b>📺 お天気キャスター</b><span id="wallet"></span></header>
+<main id="app"><p style="text-align:center;padding:30px">読みこみ中…</p></main>
+<footer></footer>
+
+<script src="../../coin.js"></script>
+<script src="../../tt-shim.js"></script>
+<script src="../rw.js?v=2.33"></script>
+<script>
+{
+const ID = "mini_weather", KEY = "tt_mini_v1", ROUNDS = 3;
+const W = { sunny:"晴れ", cloudy:"くもり", rainy:"雨", snowy:"雪" };
+const CITIES = [
+  { en:"Sapporo", ja:"札幌", x:72.6, y:17.5, pool:["sunny","cloudy","snowy","snowy","snowy","rainy"] },
+  { en:"Tokyo", ja:"東京", x:63.5, y:63, pool:["sunny","sunny","cloudy","rainy"] },
+  { en:"Osaka", ja:"大阪", x:41, y:69, pool:["sunny","sunny","cloudy","rainy"] },
+  { en:"Fukuoka", ja:"福岡", x:14, y:74, pool:["sunny","cloudy","rainy","rainy"] },
+];
+const SETS = ["観葉植物", "スタジオライト", "トロフィー"];
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function rec(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function saveBest(sc){ const r = rec(); r.bingo = r.bingo || {}; const old = r.bingo.best || 0; if (sc > old) r.bingo.best = sc; try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} return sc > old; }
+function wallet(){ $("#wallet").textContent = (RW.PROTO ? "試作 " : "") + RW.points() + "コイン　のこり" + (RW.isTester() ? "∞" : RW.plays(ID)) + "回"; }
+function say(t){ try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .85; const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
+let ac = null;
+function tone(f, d, type = "sine", g = .2){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(g, ac.currentTime); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); }catch(e){} }
+const ding = () => { tone(880,.2); setTimeout(()=>tone(1320,.25),90); };
+const fanfare = () => [523,659,784,1047].forEach((f,i) => setTimeout(()=>tone(f,.35,"triangle",.25), i*120));
+const buzz = () => tone(150,.25,"square",.1);
+
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function rec(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function store(f){ const r = rec(); r.weather = r.weather || {}; f(r.weather); try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} return r.weather; }
+const unlocked = () => Math.min(3, Math.floor(((rec().weather || {}).casts || 0) / 3));
+function speakLine(t){ return new Promise(res => { let done = false; const t0 = Date.now(), MIN = 700 + t.length * 45; const fin = () => { if (done) return; done = true; setTimeout(res, Math.max(0, MIN - (Date.now() - t0))); };
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .9; const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang)); if (v) u.voice = v; u.onend = fin; u.onerror = fin; speechSynthesis.speak(u); }catch(e){}
+  setTimeout(fin, 900 + t.length * 85); }); }
+
+function home(msg = ""){
+  wallet();
+  const r = rec().weather || {}, reg = RW.registered(), left = RW.isTester() ? 99 : RW.plays(ID), u = unlocked();
+  let btn;
+  if (!reg) btn = `<p>ページを開きなおしてね。</p><a class="btn" href="../../games/index.html">ゲーム一覧へ</a>`;
+  else if (left > 0 || RW.activeRun(ID)) btn = `<button class="main" id="go">▶ スタート</button>`;
+  else if (RW.PROTO) btn = `<button class="main" id="buy">${RW.ITEMS[ID].cost}コインで5回分を買う</button>`;
+  else btn = `<p>コインのページで、5回分（${RW.ITEMS[ID].cost}コイン）を買ってね。</p><a class="btn" href="../../games/index.html">コインのページへ</a>`;
+  app.innerHTML = `<div class="panel"><h1>きみがお天気キャスター！</h1>
+  <div class="prev"><img src="img/bg_studio.webp" alt="" onerror="this.remove()"></div>
+  <p>地図の天気マークを見て、町ごとに<b>天気の英語</b>を選ぼう。<br>4つ選んだら「本番！」。キャスターが、きみの原稿を英語で読み上げるよ。</p>
+  <p>1回で${ROUNDS}回放送。3回放送するごとに、スタジオのセットがひとつ豪華になる！</p>
+  <div class="sets">${SETS.map((s, i) => `<span class="${i < u ? "" : "off"}">${i < u ? "✓" : "🔒"} ${s}</span>`).join("")}</div>
+  <p>これまでの放送：${r.casts || 0}回　・　自己ベスト：<b>${r.best || 0}</b> 点</p>${btn}<p>${esc(msg)}</p></div>`;
+  $("#go")?.addEventListener("click", start);
+  $("#buy")?.addEventListener("click", () => { const r = RW.buy(ID); home(r.ok ? "5回分を買いました。" : r.msg); });
+}
+
+let G = null;
+function start(){
+  const s = RW.start(ID); if (!s.ok) return home("のこりの回数がありません。");
+  G = { round: 0, score: 0, correct: 0, perfect: 0 };
+  wallet(); round();
+}
+function round(){
+  if (G.round >= ROUNDS) return finish();
+  G.fc = CITIES.map(c => pick(c.pool)); G.ans = []; G.i = 0;
+  const u = unlocked();
+  app.innerHTML = `<div class="scene" id="scene"><img class="bg" src="img/bg_studio.webp" alt="" onerror="this.remove()">
+  <div class="hudw"><span>放送 ${G.round + 1} / ${ROUNDS}</span><span id="sc">${G.score} 点</span></div><div class="onair" id="onair">ON AIR</div>
+  <div class="screen"><div class="map"><img class="jp" src="img/map_japan.webp" alt="日本地図" onerror="this.style.visibility='hidden'">
+  ${CITIES.map((c, i) => `<div class="city" id="c${i}" style="left:${c.x}%;top:${c.y}%"><img src="img/${G.fc[i]}.webp" alt=""><b>${c.en}</b><em id="e${i}" style="display:none"></em></div>`).join("")}</div></div>
+  <img class="prop p1 ${u > 0 ? "on" : ""}" src="img/prop_1.webp" alt=""><img class="prop p2 ${u > 1 ? "on" : ""}" src="img/prop_2.webp" alt=""><img class="prop p3 ${u > 2 ? "on" : ""}" src="img/prop_3.webp" alt="">
+  <img class="caster" src="img/caster.webp" alt="" onerror="this.style.display='none'">
+  <div class="dark" id="dark"></div><div class="tele" id="tele"></div></div>
+  <div class="ask" id="ask"></div>`;
+  ask();
+}
+function ask(){
+  CITIES.forEach((c, i) => $("#c" + i).classList.toggle("now", i === G.i));
+  if (G.i >= CITIES.length){
+    $("#ask").innerHTML = `<p>原稿ができた！</p><button class="main" id="air" style="font-size:24px;min-height:64px;padding:8px 40px">🎬 本番！</button>`;
+    $("#air").onclick = broadcast; return;
+  }
+  const c = CITIES[G.i];
+  $("#ask").innerHTML = `<p>${c.ja}（${c.en}）の天気は？</p><div class="choices">${Object.keys(W).map(k => `<button data-k="${k}">${k}</button>`).join("")}</div>`;
+  $("#ask").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    say(b.dataset.k); G.ans[G.i] = b.dataset.k;
+    const e = $("#e" + G.i); e.textContent = b.dataset.k; e.style.display = ""; tone(660,.12,"triangle",.15);
+    G.i++; ask();
+  });
+}
+async function broadcast(){
+  $("#ask").innerHTML = `<p>📺 放送中…</p>`;
+  $("#dark").classList.add("on"); $("#onair").classList.add("on"); fanfare();
+  await new Promise(r => setTimeout(r, 900));
+  const tele = $("#tele"); tele.classList.add("on");
+  const lines = [["Good morning! Here is today's weather.", "おはようございます！今日の天気です。"]];
+  let ok = 0;
+  CITIES.forEach((c, i) => {
+    const right = G.ans[i] === G.fc[i]; if (right) ok++;
+    const e = $("#e" + i); e.textContent = right ? "✓ " + G.fc[i] : "✗ → " + G.fc[i]; e.className = right ? "ok" : "ng";
+    lines.push([`It's ${G.fc[i]} in ${c.en}.`, `${c.ja}は${W[G.fc[i]]}です。` + (right ? "" : `（きみの原稿：${G.ans[i]} → 直して読んだよ）`)]);
+  });
+  lines.push(["Have a nice day!", "よい一日を！"]);
+  for (const [en, ja] of lines){ tele.innerHTML = `${esc(en)}<small>${esc(ja)}</small>`; await speakLine(en); await new Promise(r => setTimeout(r, 250)); }
+  $("#dark").classList.remove("on"); $("#onair").classList.remove("on"); tele.classList.remove("on");
+  G.correct += ok; const perfect = ok === CITIES.length; if (perfect) G.perfect++;
+  G.score += ok * 10 + (perfect ? 20 : 0); $("#sc").textContent = G.score + " 点";
+  const before = unlocked(); const w = store(x => { x.casts = (x.casts || 0) + 1; }); const after = unlocked();
+  let extra = "";
+  if (after > before){ extra = `<p style="font-size:22px">🎁 スタジオに「${SETS[after - 1]}」が届いた！</p>`; fanfare(); const p = $(".p" + after); if (p){ p.classList.add("on"); } }
+  $("#ask").innerHTML = `<p>${perfect ? "🎉 パーフェクト放送！ +20点" : `正しく書けた町：${ok} / 4`}</p>${extra}<button class="main" id="nx">${G.round + 1 < ROUNDS ? "次の放送へ" : "結果を見る"}</button>`;
+  $("#nx").onclick = () => { G.round++; round(); };
+}
+function finish(){
+  RW.finish(ID); wallet();
+  let nb = false; store(x => { if (G.score > (x.best || 0)){ x.best = G.score; nb = true; } });
+  if (nb) fanfare();
+  app.innerHTML = `<div class="panel"><h1>放送おつかれさま！</h1>
+  <p>正しく書けた町 ${G.correct} / ${ROUNDS * 4}　・　パーフェクト放送 ${G.perfect} 回</p><p class="big">${G.score} 点</p>
+  ${nb ? `<p class="newbest">🎉 自己ベスト更新！</p>` : `<p>自己ベスト：${rec().weather.best} 点</p>`}
+  <p><b>天気の英語</b>（押すと聞けるよ）</p>
+  <div class="sets" style="flex-wrap:wrap">${Object.keys(W).map(k => `<button data-say="${k}"><img src="img/${k}.webp" alt="" style="width:32px"> ${k}＝${W[k]}</button>`).join("")}</div>
+  <p><button class="main" id="again2">もう一度</button> <a class="btn" href="../../games/index.html">もどる</a></p></div>`;
+  app.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say));
+  $("#again2").onclick = () => home();
+}
+home();
+}
+</script>
+</body>
+</html>

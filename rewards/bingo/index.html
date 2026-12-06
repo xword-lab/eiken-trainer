@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>単語ビンゴ ― 英語ビンゴ大会</title>
+<style>
+:root{--ink:#111;--paper:#fff;--accent:#ffcc00;--hit:#ff5a36;--miss:#c9c9c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip}
+button,a.btn{font:inherit;font-weight:800;min-height:48px;padding:8px 18px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.main{background:var(--ink);color:var(--paper)}
+button.on{background:var(--accent)}
+button:focus-visible,a.btn:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:3px solid var(--ink)}
+header a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:6px 10px}
+#wallet{font-size:13px;font-weight:800;text-align:right}
+.stage{position:relative;max-width:760px;margin:10px auto;padding:10px;border:3px solid var(--ink);border-radius:16px;overflow:hidden}
+.stage img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;z-index:0}
+.top{position:relative;z-index:1;display:flex;align-items:center;gap:10px}
+.top img{width:clamp(64px,14vw,110px);height:auto}
+.bubble{flex:1;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 12px;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bubble b{font-size:clamp(20px,4vw,30px)}
+.bar{height:10px;border:2px solid var(--ink);border-radius:99px;margin:8px 0;position:relative;z-index:1;background:var(--paper);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hit);width:100%}
+.hud{position:relative;z-index:1;display:flex;justify-content:space-between;gap:6px;font-weight:800;flex-wrap:wrap}
+.card{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.cell{aspect-ratio:1;border:3px solid var(--ink);border-radius:12px;background:var(--paper);font-weight:800;font-size:clamp(13px,2.6vw,19px);line-height:1.25;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere;min-height:0}
+.cell.hit{background:var(--hit);color:#fff;transform:rotate(-2deg)}
+.cell.line{box-shadow:0 0 0 4px var(--accent) inset}
+.cell.miss{background:var(--miss);color:#555;text-decoration:line-through}
+.cell.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.boom{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:clamp(46px,12vw,96px);font-weight:900;color:var(--ink);-webkit-text-stroke:3px var(--paper);opacity:0;transform:scale(.4);transition:all .35s}
+.boom.show{opacity:1;transform:scale(1)}
+.below{max-width:760px;margin:0 auto;padding:4px 12px 20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.panel{max-width:620px;margin:16px auto;padding:18px;border:3px solid var(--ink);border-radius:16px;text-align:center}
+.panel h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px;line-height:1.15}
+.panel p{margin:6px 0}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.big{font-size:44px;font-weight:900}
+.newbest{background:var(--accent);border:3px solid var(--ink);border-radius:12px;padding:6px 12px;display:inline-block;font-weight:900}
+.list{text-align:left;margin:10px auto;max-width:420px;display:grid;gap:4px}
+.list div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ddd;padding:4px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+footer{text-align:center;font-size:12px;padding:6px 0 18px}footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><a href="../../games/index.html">← もどる</a><b>🎉 単語ビンゴ</b><span id="wallet"></span></header>
+<main id="app"><p style="text-align:center;padding:30px">読みこみ中…</p></main>
+<footer></footer>
+
+<script src="../../coin.js"></script>
+<script src="../../tt-shim.js"></script>
+<script src="../rw.js?v=2.30"></script>
+<script>
+{
+const ID = "mini_bingo", KEY = "tt_mini_v1", WAIT = 5;
+const THEMES = [
+  { id:"all", name:"ぜんぶ", cats:null },
+  { id:"animal", name:"動物・食べ物", cats:["動物","食べ物・飲み物"] },
+  { id:"verb", name:"動作（動詞）", cats:["動作（動詞）"] },
+  { id:"school", name:"学校・スポーツ", cats:["学校・教科","スポーツ"] },
+];
+const LINES = [[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let WORDS = [];
+
+function rec(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function saveBest(sc){ const r = rec(); r.bingo = r.bingo || {}; const old = r.bingo.best || 0; if (sc > old) r.bingo.best = sc; try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} return sc > old; }
+function wallet(){ $("#wallet").textContent = (RW.PROTO ? "試作 " : "") + RW.points() + "コイン　のこり" + (RW.isTester() ? "∞" : RW.plays(ID)) + "回"; }
+function say(t){ try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .85; const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
+let ac = null;
+function tone(f, d, type = "sine", g = .2){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(g, ac.currentTime); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); }catch(e){} }
+const ding = () => { tone(880,.2); setTimeout(()=>tone(1320,.25),90); };
+const fanfare = () => [523,659,784,1047].forEach((f,i) => setTimeout(()=>tone(f,.35,"triangle",.25), i*120));
+const buzz = () => tone(150,.25,"square",.1);
+
+// 単語：教科書Sunshine 1年の単語（教科書と同じ表）
+function parseCSV(t){
+  const split = r => { const out = []; let cur = "", q = false; for (const ch of r){ if (ch === '"') q = !q; else if (ch === "," && !q){ out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out; };
+  const rows = t.trim().split(/\r?\n/), head = split(rows.shift());
+  return rows.map(r => { const c = split(r); const o = {}; head.forEach((h,i) => o[h] = c[i]); return o; });
+}
+async function load(){
+  try{
+    const t = await (await fetch("../../data/words.csv")).text();
+    const seenE = new Set(), seenJ = new Set();
+    WORDS = parseCSV(t).filter(x => x.grade === "1" && x.type === "単語" && /^[A-Za-z]{3,}$/.test(x.english) && !/短縮/.test(x.japanese) && x.japanese && x.japanese.length <= 7 && x.category !== "文をつくることば")
+      .filter(x => { const e = x.english.toLowerCase(); if (seenE.has(e) || seenJ.has(x.japanese)) return false; seenE.add(e); seenJ.add(x.japanese); return true; });
+  }catch(e){ WORDS = []; }
+  home();
+}
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- 入口 ----------
+let theme = THEMES[0], showText = false;
+function home(msg = ""){
+  wallet();
+  const r = rec().bingo || {}, reg = RW.registered(), left = RW.isTester() ? 99 : RW.plays(ID);
+  let btn;
+  if (!WORDS.length) btn = `<p>単語の読みこみに失敗しました。ページを読み込み直してね。</p>`;
+  else if (!reg) btn = `<p>ページを開きなおしてね。</p><a class="btn" href="../../games/index.html">ゲーム一覧へ</a>`;
+  else if (left > 0 || RW.activeRun(ID)) btn = `<button class="main" id="go">▶ スタート</button>`;
+  else if (RW.PROTO) btn = `<button class="main" id="buy">${RW.ITEMS[ID].cost}コインで5回分を買う</button>`;
+  else btn = `<p>コインのページで、5回分（${RW.ITEMS[ID].cost}コイン）を買ってね。</p><a class="btn" href="../../games/index.html">コインのページへ</a>`;
+  app.innerHTML = `<div class="panel"><h1>英語ビンゴ大会</h1>
+  <p>司会が英単語を読み上げるよ。<b>5秒以内</b>に、その意味のマスをタップ！<br>間に合わないと、そのマスはもう開かない。</p>
+  <p><b>テーマを選ぼう</b></p>
+  <div class="themes">${THEMES.map(t => `<button data-t="${t.id}" class="${t.id === theme.id ? "on" : ""}">${t.name}</button>`).join("")}</div>
+  <p><button id="tx" class="${showText ? "on" : ""}">${showText ? "✓ " : ""}英語の文字も見る（点数は半分）</button></p>
+  <p>自己ベスト：<b>${r.best || 0}</b> 点</p>${btn}<p>${esc(msg)}</p></div>`;
+  app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { theme = THEMES.find(t => t.id === b.dataset.t); home(); });
+  $("#tx").onclick = () => { showText = !showText; home(); };
+  $("#go")?.addEventListener("click", start);
+  $("#buy")?.addEventListener("click", () => { const r = RW.buy(ID); home(r.ok ? "5回分を買いました。" : r.msg); });
+}
+
+// ---------- ゲーム ----------
+let G = null, tick = null;
+function start(){
+  const pool = shuffle(WORDS.filter(w => !theme.cats || theme.cats.includes(w.category))).slice(0, 16);
+  if (pool.length < 16) return home("このテーマの単語が足りません。");
+  const s = RW.start(ID); if (!s.ok) return home("のこりの回数がありません。");
+  G = { cells: pool, order: shuffle([...Array(16).keys()]), n: -1, state: Array(16).fill(0), lines: 0, done: new Set(), missed: [], text: showText };
+  wallet();
+  app.innerHTML = `<div class="stage"><img class="bg" src="img/bg_hall.webp" alt="" onerror="this.remove()">
+  <div class="top"><img id="host" src="img/host.webp" alt="" onerror="this.style.display='none'"><div class="bubble"><b id="call">準備はいい？</b><button id="again" aria-label="もう一度聞く">🔊</button></div></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="hud"><span id="cnt"></span><span id="ln">ビンゴ 0</span></div>
+  <div class="card" id="card">${G.cells.map((w, i) => `<button class="cell" data-i="${i}">${esc(w.japanese)}</button>`).join("")}</div>
+  <div class="boom" id="boom">BINGO!</div></div>`;
+  $("#again").onclick = () => G.cur != null && say(G.cells[G.cur].english);
+  $("#card").addEventListener("click", e => { const b = e.target.closest(".cell"); if (b) tap(+b.dataset.i, b); });
+  setTimeout(call, 1200);
+}
+function call(){
+  clearInterval(tick);
+  if (G.cur != null && G.state[G.cur] === 0){ G.state[G.cur] = 2; G.missed.push(G.cells[G.cur]); const b = cellEl(G.cur); b.classList.add("miss"); }
+  G.n++;
+  if (G.n >= 16) return setTimeout(finish, 800);
+  G.cur = G.order[G.n];
+  const w = G.cells[G.cur];
+  $("#call").textContent = G.text ? w.english : "？？？";
+  $("#cnt").textContent = `${G.n + 1} / 16 語目`;
+  say(w.english);
+  const t0 = Date.now();
+  tick = setInterval(() => { const left = Math.max(0, WAIT - (Date.now() - t0) / 1000); $("#bar").style.width = (left / WAIT * 100) + "%"; if (left <= 0) call(); }, 100);
+}
+const cellEl = i => app.querySelector(`.cell[data-i="${i}"]`);
+function tap(i, b){
+  if (G.cur == null || G.state[i] !== 0) return;
+  if (i !== G.cur){ buzz(); b.classList.remove("bad"); void b.offsetWidth; b.classList.add("bad"); return; }
+  G.state[i] = 1; b.classList.add("hit"); ding();
+  $("#call").textContent = G.cells[i].english + " ＝ " + G.cells[i].japanese;
+  let got = false;
+  LINES.forEach((L, k) => { if (!G.done.has(k) && L.every(x => G.state[x] === 1)){ G.done.add(k); got = true; L.forEach(x => cellEl(x).classList.add("line")); } });
+  if (got){
+    G.lines = G.done.size; $("#ln").textContent = "ビンゴ " + G.lines;
+    const m = $("#boom"); m.textContent = G.lines >= 3 ? "TRIPLE!!" : G.lines === 2 ? "DOUBLE!" : "BINGO!"; m.classList.add("show"); fanfare();
+    const h = $("#host"); if (h && h.style.display !== "none"){ h.src = "img/host_cheer.webp"; setTimeout(() => { h.src = "img/host.webp"; }, 1400); }
+    setTimeout(() => m.classList.remove("show"), 1100);
+  }
+  clearInterval(tick); setTimeout(call, 900);
+}
+function finish(){
+  clearInterval(tick); RW.finish(ID); wallet();
+  const hits = G.state.filter(s => s === 1).length;
+  let score = G.lines * 100 + hits * 10; if (G.text) score = Math.round(score / 2);
+  const nb = saveBest(score); if (nb || G.lines >= 3) fanfare();
+  app.innerHTML = `<div class="panel"><h1>${G.lines >= 3 ? "大当たり！" : G.lines ? "ビンゴ！" : "おつかれさま！"}</h1>
+  <p>ビンゴ ${G.lines} 列　・　開いたマス ${hits} / 16${G.text ? "　（文字あり：半分）" : ""}</p><p class="big">${score} 点</p>
+  ${nb ? `<p class="newbest">🎉 自己ベスト更新！</p>` : `<p>自己ベスト：${rec().bingo.best} 点</p>`}
+  ${G.missed.length ? `<p><b>間に合わなかった単語</b>（押すと聞けるよ）</p><div class="list">${G.missed.map(w => `<div><button data-say="${esc(w.english)}">🔊 ${esc(w.english)}</button><span>${esc(w.japanese)}</span></div>`).join("")}</div>` : ""}
+  <p><button class="main" id="again2">もう一度</button> <a class="btn" href="../../games/index.html">もどる</a></p></div>`;
+  app.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say));
+  $("#again2").onclick = () => home();
+}
+load();
+}
+</script>
+</body>
+</html>

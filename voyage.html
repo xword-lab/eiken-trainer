@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="linefix.js"></script>
+<title>船の旅 ― 英検トレーナー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="games/style.css">
+<style>
+.map{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(#bfe6f5,#7cc3e6)}
+.map svg{display:block;width:100%;height:auto}
+.port{display:grid;grid-template-columns:1fr;gap:6px}
+.pc{background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.pc .ph{aspect-ratio:3/2;background:linear-gradient(135deg,#8ad0f0,#f6e7b0);display:grid;place-items:center;font-size:54px;position:relative}
+.pc .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc .b{padding:10px 12px}
+.en{font-size:19px;line-height:1.6}
+.lock{opacity:.45}
+.bar{height:12px;border-radius:8px;background:#eee;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#4fb3e6,#2bb673)}
+.say{font:inherit;font-weight:800;border:0;border-radius:10px;padding:6px 12px;background:#3a3530;color:#fff}
+</style></head><body><main>
+<header><a href="index.html">← トップ</a><b style="font-size:20px">⛴️ 船の旅</b><span class="coin" id="cn">🪙</span></header>
+<div id="app"></div>
+</main>
+<script src="coin.js"></script><script src="voyage.js"></script>
+<script>
+{
+const P = ET_VOYAGE.PORTS, at = ET_VOYAGE.at(), app = document.getElementById("app");
+document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+const x = lon => (lon - 96) / (150 - 96) * 400, y = lat => (28 - lat) / (28 + 20) * 360;
+const say = t => { try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .9; speechSynthesis.speak(u); }catch(e){} };
+const route = P.map(p => x(p.lon).toFixed(1) + "," + y(p.lat).toFixed(1)).join(" ");
+const done = P.slice(0, at + 1).map(p => x(p.lon).toFixed(1) + "," + y(p.lat).toFixed(1)).join(" ");
+const cur = P[at], nx = P[at + 1];
+app.innerHTML = `<div class="card"><b>与那国島から、海ぞいの町をめぐって、オーストラリアのケアンズまで。</b><br>練習を <b>${ET_VOYAGE.PER}セット</b> するたびに、船が次の港へ進むよ。港に着いたら、その町の英語を覚えよう。</div>
+<div class="map"><svg viewBox="0 0 400 360">
+${Array.from({length:40},(_,i)=>`<path d="M${(i*53)%400} ${(i*37)%360} q6 -4 12 0" stroke="rgba(255,255,255,.5)" fill="none"/>`).join("")}
+<polyline points="${route}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="3" stroke-dasharray="6 6"/>
+<polyline points="${done}" fill="none" stroke="#ff6f91" stroke-width="4"/>
+${P.map((p, i) => `<circle cx="${x(p.lon)}" cy="${y(p.lat)}" r="${i === at ? 9 : 6}" fill="${i <= at ? "#ff6f91" : "#fff"}" stroke="#3a3530" stroke-width="2"/>`).join("")}
+<image href="img/voyage/ship.webp" x="${x(cur.lon) - 6}" y="${y(cur.lat) - 40}" width="44" height="44"/>
+</svg></div>
+<div class="card"><p style="margin:0">いま：<b>${cur.ja}</b>（${at + 1} / ${P.length} 港）</p>
+${nx ? `<p style="margin:6px 0 4px">次の港：<b>${nx.ja}</b>まで、あと <b>${ET_VOYAGE.toNext()}</b> セット</p><div class="bar"><div style="width:${(1 - ET_VOYAGE.toNext() / ET_VOYAGE.PER) * 100}%"></div></div>` : `<p style="font-weight:800;color:#d7262f">🎉 ゴールのケアンズに着いた！大航海、おめでとう！</p>`}
+<p style="text-align:center;margin:10px 0 0"><a class="btn" href="renshu/index.html" style="text-decoration:none;display:inline-block">📝 練習して船を進める</a></p></div>
+<h2 style="margin:16px 4px 6px">⚓ 港のカード</h2>
+<div class="port">${P.map((p, i) => i <= at ? `<div class="pc"><div class="ph">⛴️<img src="${ET_VOYAGE.img(p)}" alt="" onerror="this.remove()"></div><div class="b"><b>${i + 1}. ${p.ja}</b>　<span class="sub">${p.en}</span>
+  <p class="en" style="margin:6px 0">${p.say}</p><button class="say" data-s="${i}">🔊 聞く</button>
+  <p class="sub" style="margin:6px 0 0">${p.w.map(w => `<b>${w[0]}</b> ${w[1]}`).join("　")}</p></div></div>`
+  : `<div class="pc lock"><div class="b"><b>${i + 1}. ？？？</b>　<span class="sub">まだ着いていない港</span></div></div>`).join("")}</div>`;
+app.querySelectorAll("[data-s]").forEach(b => b.onclick = () => say(P[+b.dataset.s].say));
+}
+</script></body></html>

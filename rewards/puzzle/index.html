@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英語パズル ― ことばの橋をかけろ！</title>
+<style>
+:root{--ink:#111;--paper:#fff;--accent:#ffcc00;--hit:#ff5a36;--miss:#c9c9c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip}
+button,a.btn{font:inherit;font-weight:800;min-height:48px;padding:8px 18px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.main{background:var(--ink);color:var(--paper)}
+button.on{background:var(--accent)}
+button:focus-visible,a.btn:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:3px solid var(--ink)}
+header a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:6px 10px}
+#wallet{font-size:13px;font-weight:800;text-align:right}
+
+.scene{position:relative;max-width:980px;margin:10px auto;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#7ab8d8}
+.scene img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hudp{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:4}
+.hudp span{background:var(--paper);border:2px solid var(--ink);border-radius:99px;padding:2px 10px;font-weight:800;font-size:clamp(12px,2.2vw,16px)}
+.jp{position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:4;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 14px;font-weight:900;font-size:clamp(16px,3.4vw,26px);max-width:92%;text-align:center}
+.bridge{position:absolute;left:14%;right:21%;top:60%;height:13%;display:flex;gap:1%;z-index:2;align-items:stretch}
+.plank{flex:1;display:flex;align-items:center;justify-content:center;background:url(img/plank.webp) center/100% 100% no-repeat,#b07a44;border-radius:6px;color:#fff;font-weight:900;font-size:clamp(10px,2vw,18px);text-shadow:0 1px 2px #000,0 0 3px #000;opacity:0;transform:translateY(-30px);transition:all .25s}
+.plank.set{opacity:1;transform:none}
+.plank.done{color:#ffe36e}
+.walker{position:absolute;bottom:38%;left:3%;height:30%;z-index:3;transition:left .5s}
+.chest{position:absolute;bottom:30%;right:1%;height:20%;z-index:3}
+.drop{position:absolute;z-index:3;width:12%;height:8%;background:url(img/plank.webp) center/100% 100%,#b07a44;border-radius:6px;animation:drop .8s forwards;pointer-events:none}
+@keyframes drop{to{transform:translateY(140%) rotate(40deg);opacity:0}}
+.splash{position:absolute;z-index:4;font-size:clamp(18px,4vw,34px);font-weight:900;color:#fff;-webkit-text-stroke:2px #036;animation:up .8s forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.tiles{max-width:980px;margin:0 auto;padding:4px 10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{font-size:clamp(18px,4vw,26px);min-width:64px;background:#fff6e0}
+.tile.used{visibility:hidden}
+.tile.glow{background:var(--accent);animation:pulse .6s 3}
+.tile.bad{animation:shake .3s}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.below{max-width:980px;margin:6px auto;padding:0 12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{max-width:620px;margin:16px auto;padding:18px;border:3px solid var(--ink);border-radius:16px;text-align:center}
+.panel h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px;line-height:1.15}
+.panel p{margin:6px 0}
+.big{font-size:44px;font-weight:900}
+.newbest{background:var(--accent);border:3px solid var(--ink);border-radius:12px;padding:6px 12px;display:inline-block;font-weight:900}
+.list{text-align:left;margin:10px auto;max-width:460px;display:grid;gap:6px}
+.list div{display:flex;flex-direction:column;border-bottom:1px solid #ddd;padding:4px 0}
+.prev{max-width:420px;margin:8px auto;border:3px solid var(--ink);border-radius:12px;overflow:hidden;aspect-ratio:16/9;position:relative}
+.prev img{width:100%;height:100%;object-fit:cover}
+@media(max-width:640px){.scene{aspect-ratio:4/3}.bridge{left:10%;right:19%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+footer{text-align:center;font-size:12px;padding:6px 0 18px}footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><a href="../../games/index.html">← もどる</a><b>🌉 英語パズル</b><span id="wallet"></span></header>
+<main id="app"><p style="text-align:center;padding:30px">読みこみ中…</p></main>
+<footer></footer>
+
+<script src="../../coin.js"></script>
+<script src="../../tt-shim.js"></script>
+<script src="../rw.js?v=2.33"></script>
+<script>
+{
+const ID = "mini_puzzle", KEY = "tt_mini_v1", N = 8, HINT_SEC = 5;
+const SENT = [["I like soccer.", "私はサッカーが好きです。"], ["I am from Osaka.", "私は大阪出身です。"], ["Do you play the piano?", "あなたはピアノをひきますか。"], ["I don't have a dog.", "私は犬を飼っていません。"], ["She is my sister.", "彼女は私の姉（妹）です。"], ["He plays tennis every day.", "彼は毎日テニスをします。"], ["Can you swim fast?", "あなたは速く泳げますか。"], ["I can cook curry.", "私はカレーを作れます。"], ["Where is the library?", "図書館はどこですか。"], ["What time is it now?", "今、何時ですか。"], ["I get up at six.", "私は6時に起きます。"], ["Let's go to the park.", "公園に行きましょう。"], ["This is my favorite book.", "これは私のお気に入りの本です。"], ["How many pencils do you have?", "あなたはえんぴつを何本持っていますか。"], ["My brother likes music.", "私の兄（弟）は音楽が好きです。"], ["Does she live in Tokyo?", "彼女は東京に住んでいますか。"], ["I am reading a book now.", "私は今、本を読んでいます。"], ["We went to Kyoto last week.", "私たちは先週、京都へ行きました。"], ["Whose bag is this?", "これはだれのかばんですか。"], ["Be quiet in the library.", "図書館では静かにしなさい。"], ["Don't run here.", "ここで走ってはいけません。"], ["What sport do you like?", "あなたは何のスポーツが好きですか。"], ["When is your birthday?", "あなたの誕生日はいつですか。"], ["I usually walk to school.", "私はふだん歩いて学校に行きます。"], ["She can't play the guitar.", "彼女はギターをひけません。"], ["Who is that boy?", "あの男の子はだれですか。"], ["It's sunny today.", "今日は晴れです。"], ["I was at home yesterday.", "私は昨日、家にいました。"], ["They are playing basketball.", "彼らはバスケットボールをしています。"], ["What do you want for your birthday?", "誕生日に何がほしいですか。"]];
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function rec(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function saveBest(sc){ const r = rec(); r.bingo = r.bingo || {}; const old = r.bingo.best || 0; if (sc > old) r.bingo.best = sc; try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} return sc > old; }
+function wallet(){ $("#wallet").textContent = (RW.PROTO ? "試作 " : "") + RW.points() + "コイン　のこり" + (RW.isTester() ? "∞" : RW.plays(ID)) + "回"; }
+function say(t){ try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .85; const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
+let ac = null;
+function tone(f, d, type = "sine", g = .2){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(g, ac.currentTime); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); }catch(e){} }
+const ding = () => { tone(880,.2); setTimeout(()=>tone(1320,.25),90); };
+const fanfare = () => [523,659,784,1047].forEach((f,i) => setTimeout(()=>tone(f,.35,"triangle",.25), i*120));
+const buzz = () => tone(150,.25,"square",.1);
+
+
+const splashSnd = () => { tone(300,.15,"sine",.25); setTimeout(()=>tone(180,.3,"sine",.2),80); };
+const plop = () => tone(520,.12,"triangle",.2);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const PROPER = /^(I|Osaka|Tokyo|Kyoto)$/;
+function words(en){ return en.replace(/[.?]$/, "").split(" ").map(w => PROPER.test(w) ? w : w.toLowerCase()); }
+function rec(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function saveBest(sec){ const r = rec(); r.puzzle = r.puzzle || {}; const old = r.puzzle.best; const nb = !old || sec < old; if (nb) r.puzzle.best = sec; r.puzzle.plays = (r.puzzle.plays || 0) + 1; try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} return nb; }
+const fmt = s => Math.floor(s / 60) + "分" + String(Math.floor(s % 60)).padStart(2, "0") + "秒";
+
+function home(msg = ""){
+  wallet();
+  const r = rec().puzzle || {}, reg = RW.registered(), left = RW.isTester() ? 99 : RW.plays(ID);
+  let btn;
+  if (!reg) btn = `<p>ページを開きなおしてね。</p><a class="btn" href="../../games/index.html">ゲーム一覧へ</a>`;
+  else if (left > 0 || RW.activeRun(ID)) btn = `<button class="main" id="go">▶ スタート</button>`;
+  else if (RW.PROTO) btn = `<button class="main" id="buy">${RW.ITEMS[ID].cost}コインで5回分を買う</button>`;
+  else btn = `<p>コインのページで、5回分（${RW.ITEMS[ID].cost}コイン）を買ってね。</p><a class="btn" href="../../games/index.html">コインのページへ</a>`;
+  app.innerHTML = `<div class="panel"><h1>ことばの橋をかけろ！</h1>
+  <div class="prev"><img src="img/bg_river.webp" alt="" onerror="this.remove()"></div>
+  <p>日本語の意味に合うように、英語のタイルを<b>正しい順に</b>タップしよう。<br>1枚ずつ橋の板になるよ。まちがえると板が川にぽちゃん！</p>
+  <p>全部で${N}文。向こう岸の宝箱をめざせ。速いほどいい記録！<br>💡ヒントは1回につき+${HINT_SEC}秒。</p>
+  <p>自己ベスト：<b>${r.best ? fmt(r.best) : "まだなし"}</b></p>${btn}<p>${esc(msg)}</p></div>`;
+  $("#go")?.addEventListener("click", start);
+  $("#buy")?.addEventListener("click", () => { const r = RW.buy(ID); home(r.ok ? "5回分を買いました。" : r.msg); });
+}
+
+let G = null, tick = null;
+function start(){
+  const s = RW.start(ID); if (!s.ok) return home("のこりの回数がありません。");
+  G = { list: shuffle([...SENT]).slice(0, N), k: 0, t0: Date.now(), pen: 0, miss: 0, hints: 0, wrong: [] };
+  wallet();
+  app.innerHTML = `<div class="scene" id="scene"><img class="bg" src="img/bg_river.webp" alt="" onerror="this.remove()">
+  <div class="hudp"><span id="qn"></span><span id="tm">0分00秒</span></div>
+  <div class="jp" id="jp"></div><div class="bridge" id="bridge"></div>
+  <img class="walker" id="walker" src="img/walker.webp" alt="" onerror="this.style.display='none'">
+  <img class="chest" id="chest" src="img/chest.webp" alt="" onerror="this.style.display='none'"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="below"><button id="hint">💡 ヒント（+${HINT_SEC}秒）</button><button id="hear">🔊 もう一度聞く</button></div>`;
+  $("#hint").onclick = hint;
+  $("#hear").onclick = () => G.done && say(G.cur[0]);
+  $("#hear").style.display = "none";
+  tick = setInterval(() => { $("#tm").textContent = fmt(elapsed()); }, 250);
+  next();
+}
+const elapsed = () => (Date.now() - G.t0) / 1000 + G.pen;
+function next(){
+  if (G.k >= N) return goal();
+  G.cur = G.list[G.k]; G.ans = words(G.cur[0]); G.pos = 0; G.done = false;
+  let order; do { order = shuffle(G.ans.map((w, i) => i)); } while (G.ans.length > 1 && order.every((v, i) => G.ans[v] === G.ans[i]));
+  $("#qn").textContent = `${G.k + 1} / ${N} 文`;
+  $("#jp").textContent = G.cur[1];
+  $("#bridge").innerHTML = G.ans.map(() => `<div class="plank"></div>`).join("");
+  $("#tiles").innerHTML = order.map(i => `<button class="tile" data-w="${esc(G.ans[i])}">${esc(G.ans[i])}</button>`).join("");
+  $("#tiles").onclick = e => { const b = e.target.closest(".tile"); if (b && !b.classList.contains("used")) tap(b); };
+  $("#hear").style.display = "none";
+  $("#walker").style.left = "3%";
+}
+function tap(b){
+  if (G.done) return;
+  const need = G.ans[G.pos];
+  if (b.dataset.w !== need){
+    G.miss++; if (!G.wrong.includes(G.cur)) G.wrong.push(G.cur);
+    b.classList.remove("bad"); void b.offsetWidth; b.classList.add("bad");
+    const sc = $("#scene"), p = $("#bridge").children[G.pos], r = p.getBoundingClientRect(), s = sc.getBoundingClientRect();
+    const d = document.createElement("div"); d.className = "drop"; d.style.left = (r.left - s.left) + "px"; d.style.top = (r.top - s.top) + "px"; sc.appendChild(d);
+    const w = document.createElement("div"); w.className = "splash"; w.textContent = "ぽちゃん！"; w.style.left = (r.left - s.left) + "px"; w.style.top = (r.top - s.top + r.height * 1.4) + "px"; sc.appendChild(w);
+    splashSnd(); setTimeout(() => { d.remove(); w.remove(); }, 900);
+    return;
+  }
+  plop(); b.classList.add("used"); app.querySelectorAll(".tile.glow").forEach(x => x.classList.remove("glow"));
+  const p = $("#bridge").children[G.pos]; p.textContent = need; p.classList.add("set");
+  G.pos++;
+  $("#walker").style.left = (3 + 59 * G.pos / G.ans.length) + "%";
+  if (G.pos >= G.ans.length) complete();
+}
+function complete(){
+  G.done = true;
+  const pl = [...$("#bridge").children];
+  const first = G.cur[0].split(" ")[0].replace(/[.?]$/, "");
+  pl[0].textContent = first; pl[pl.length - 1].textContent += G.cur[0].slice(-1);
+  pl.forEach(p => p.classList.add("done"));
+  $("#jp").innerHTML = `${esc(G.cur[0])}<br><small style="font-weight:700">${esc(G.cur[1])}</small>`;
+  tone(784,.15); setTimeout(()=>tone(1047,.25),100);
+  say(G.cur[0]);
+  $("#walker").style.left = "62%";
+  $("#hear").style.display = ""; $("#hear").textContent = "🔊 もう一度聞く";
+  G.k++;
+  setTimeout(next, 2300);
+}
+function hint(){
+  if (!G || G.done) return;
+  const need = G.ans[G.pos];
+  const b = [...app.querySelectorAll(".tile:not(.used)")].find(x => x.dataset.w === need);
+  if (!b) return;
+  G.pen += HINT_SEC; G.hints++; b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow");
+}
+function goal(){
+  clearInterval(tick);
+  const sec = Math.round(elapsed());
+  $("#jp").textContent = "向こう岸に着いた！";
+  $("#chest").src = "img/chest_open.webp"; $("#walker").style.left = "68%";
+  fanfare();
+  setTimeout(() => finish(sec), 1800);
+}
+function finish(sec){
+  RW.finish(ID); wallet();
+  const nb = saveBest(sec); if (nb) fanfare();
+  app.innerHTML = `<div class="panel"><h1>宝箱が開いた！</h1>
+  <div class="prev"><img src="img/chest_open.webp" alt="" style="object-fit:contain;background:#fff8e6" onerror="this.remove()"></div>
+  <p>${N}文を渡りきったタイム</p><p class="big">${fmt(sec)}</p>
+  <p>ぽちゃん ${G.miss}回　・　ヒント ${G.hints}回</p>
+  ${nb ? `<p class="newbest">🎉 自己ベスト更新！</p>` : `<p>自己ベスト：${fmt(rec().puzzle.best)}</p>`}
+  ${G.wrong.length ? `<p><b>まちがえた文</b>（押すと聞けるよ）</p><div class="list">${G.wrong.map(s => `<div><button data-say="${esc(s[0])}">🔊 ${esc(s[0])}</button><span>${esc(s[1])}</span></div>`).join("")}</div>` : ""}
+  <p><button class="main" id="again2">もう一度</button> <a class="btn" href="../../games/index.html">もどる</a></p></div>`;
+  app.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say));
+  $("#again2").onclick = () => home();
+}
+home();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<script src="../linefix.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本だな ― 英検トレーナー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games/style.css">
+<style>
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bk{display:block;text-decoration:none;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.bk img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.bk .t{font-weight:800;padding:8px 10px 0;line-height:1.35}.bk .s{font-size:13px;color:var(--sub);padding:2px 10px 10px;line-height:1.4}
+.bk .tag{position:absolute;top:8px;left:8px;background:rgba(58,53,48,.85);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800}
+.bk.own .tag{background:#2bb673}
+.lock img{filter:grayscale(.7) brightness(.85)}
+</style></head><body><main>
+<header><a href="../index.html">← トップ</a><b style="font-size:20px">📚 本だな</b><span class="coin" id="cn">🪙 0</span></header>
+<div class="card">全24冊。気になる本を <b>🪙30コイン</b> で開けよう。一度開けたら、ずっと読めるよ。<br><span class="sub">コインは練習でたまる（はじめて正解 +2、セットクリア +3）。</span></div>
+<div class="shelf" id="sh"></div>
+</main>
+<script src="../coin.js"></script>
+<script>
+const B = [{"d": "500yen", "t": "500円の、その先。", "id": "500-yen-four-futures", "img": "art/hina-1.webp", "s": "選べる未来の物語。500円玉から始まる4つの話"}, {"d": "universe", "t": "宇宙の果てには何がある？", "id": "universe", "img": "images/scene-02.webp", "s": "ブラックホール、銀河、宇宙のはじまり"}, {"d": "ai_robot_future", "t": "AIとロボットの未来", "id": "ai_robot_future", "img": "images/scene-01.webp", "s": "ロボットと人間は、これからどうなる？"}, {"d": "deep_sea", "t": "深海生物図鑑", "id": "deep_sea", "img": "images/scene-20.webp", "s": "光のとどかない海にすむ、ふしぎな生き物"}, {"d": "island", "t": "無人島で生き抜く方法", "id": "island", "img": "images/scene-02.webp", "s": "水・火・食べ物。きみなら生き残れる？"}, {"d": "sports", "t": "世界のスポーツ図鑑", "id": "sports", "img": "images/scene-01.webp", "s": "世界には、こんなスポーツがある"}, {"d": "illusions", "t": "錯視と脳の不思議", "id": "illusions", "img": "images/scene-02.webp", "s": "目はだまされる。脳のふしぎな仕組み"}, {"d": "railway", "t": "鉄道と乗り物の進化", "id": "railway", "img": "images/scene-01.webp", "s": "蒸気機関車からリニアまで"}, {"d": "invention_history", "t": "人類の発明と失敗の歴史", "id": "invention_history", "img": "images/scene-02.webp", "s": "大発明のうらには、大失敗があった"}, {"d": "world_myths", "t": "世界の神話と伝説", "id": "world_myths", "img": "images/scene-01.webp", "s": "神さま、怪物、英雄たちの物語"}, {"d": "animals", "t": "世界の珍しい動物", "id": "animals", "img": "images/scene-01.webp", "s": "全10章"}, {"d": "architecture", "t": "世界の不思議な建築物", "id": "architecture", "img": "images/01.webp", "s": "全10章"}, {"d": "chinese", "t": "你好！超かんたん中国語", "id": "chinese", "img": "images/cover.webp", "s": "ひとことで、世界が広がる小さな旅"}, {"d": "chiri", "t": "地形でつながる 47都道府県", "id": "chiri", "img": "images/geo_how_1.webp", "s": "山脈・川・平野から、日本の暮らしを読む"}, {"d": "drawing", "t": "君でも描ける！イラストの描き方", "id": "drawing", "img": "diagrams/cover.webp", "s": "丸・三角・四角から始める12のレッスン"}, {"d": "koe", "t": "絵本「声が見えるまち」", "id": "koe", "img": "images/cover.webp", "s": "きみの声は、ここにある。"}, {"d": "konchu", "t": "エンサイクロペディア 昆虫百科事典", "id": "konchu", "img": "images/01_life.webp", "s": "そうなんだ！びっくり昆虫10"}, {"d": "languages", "t": "世界の言語と文字", "id": "languages", "img": "images/scene-03.webp", "s": "全10章"}, {"d": "law", "t": "身近な犯罪と法律", "id": "law", "img": "images/scene-01.webp", "s": "全10章"}, {"d": "manabi", "t": "学びの扉", "id": "manabi", "img": "diagrams/cover.webp", "s": "勉強が少し楽になる、心理学の12の秘密"}, {"d": "money", "t": "お金と経済のしくみ", "id": "money", "img": "images/scene-02.webp", "s": "全10章"}, {"d": "psychology", "t": "心を動かす心理学", "id": "psychology", "img": "images/scene-01.webp", "s": "全10章"}, {"d": "recipe", "t": "君でも作れる！はじめての料理", "id": "recipe", "img": "images/cover.webp", "s": "自分で作ると、もっとおいしい！"}, {"d": "rekishi", "t": "流れでつかむ 日本の歴史", "id": "rekishi", "img": "images/hist_01b.webp", "s": "旧石器時代から現代まで"}];
+let own = {}; try{ own = JSON.parse(localStorage.getItem("et_books_v1")) || {}; }catch(e){}
+document.getElementById("cn").textContent = "🪙 " + ET_COIN.get();
+document.getElementById("sh").innerHTML = B.map(b => `<a class="bk ${own[b.id] ? "own" : "lock"}" href="${b.d}/index.html"><span class="tag">${own[b.id] ? "📖 読める" : "🔒 30コイン"}</span><img src="${b.d}/${b.img}" alt="" loading="lazy"><div class="t">${b.t}</div><div class="s">${b.s}</div></a>`).join("");
+</script></body></html>

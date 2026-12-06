@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script src="linefix.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>保護者の方へ ― ごほうびの設定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff8ec;color:#3a3530;font:16px/1.7 "UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Klee One","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 50px}
+h1{font-size:24px;margin:6px 0}
+.card{background:#fffdf8;border:2px solid #eadfcd;border-radius:16px;padding:14px 16px;margin:14px 0}
+label{display:block;font-weight:800;margin:12px 0 4px}
+input,textarea,select{font:inherit;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:2px solid #eadfcd;background:#fff}
+textarea{min-height:76px}
+.sub{color:#7a6f64;font-size:14px}
+button,a.btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 18px;background:#ff6f91;color:#fff;cursor:pointer;text-decoration:none;display:inline-block;margin:6px 6px 0 0}
+a.line{background:#06c755}
+#out{display:none}
+#qr{background:#fff;display:inline-block;padding:8px;border-radius:8px}
+.warn{background:#fff3c4;border-radius:12px;padding:10px 12px;font-size:14px}
+a.back{color:#3a3530}
+</style>
+</head>
+<body>
+<main>
+<p><a class="back" href="index.html">← トップへ</a></p>
+<h1>🎁 保護者の方へ：ひみつのごほうびの設定</h1>
+<p class="sub">お子さんが練習で「宝の地図」を完成させると、ごほうびの隠し場所が画面に出る仕組みです。お子さんの名前を入れた端末にだけ出ます。お友達には見えません。</p>
+<div class="warn">⚠️ この画面は、お子さんに見られないところで操作してください。作ったリンクの中身は暗号のようになっていて、開いただけでは読めません。</div>
+<div class="card">
+<label for="nm">お子さんの名前</label>
+<textarea id="nm" placeholder="1行に1つ。お子さんが入れそうな書き方をいくつでも&#10;例：山田太郎&#10;やまだたろう&#10;たろう"></textarea>
+<p class="sub">ひらがな・漢字・ローマ字など、お子さんが入れそうな書き方を全部書いてください。スペースや大文字・小文字のちがいは気にしなくて大丈夫です。</p>
+<label for="pz">ごほうび（はじめから画面に出ます）</label>
+<input id="pz" value="ニンテンドープリペイドカード 3000円分">
+<label for="pl">隠し場所（地図が完成したときだけ出ます）</label>
+<input id="pl" placeholder="例：本だなの、いちばん上の段を見てみよう。">
+<label for="gl">地図のかけらの数（多いほど長くかかります）</label>
+<select id="gl"><option value="50">50まい（正解30〜40問くらい）</option><option value="100" selected>100まい（正解70問くらい）</option><option value="150">150まい（正解110問くらい）</option></select>
+<p><button id="mk">リンクを作る</button></p>
+</div>
+<div class="card" id="out">
+<b>できました。お子さんのスマホで、このリンクを1回開いてください。</b>
+<p class="sub">開くと「📩 受けとりました」と出ます。そのあと、トップページの下の「🔑 名前を入れてね」に、お子さんが自分の名前を入れると始まります。</p>
+<p><button id="cp">リンクをコピー</button><a class="btn line" id="ln" target="_blank" rel="noopener">LINEで送る</a></p>
+<p class="sub">または、お子さんのスマホのカメラでこのQRコードを読んでください。</p>
+<div id="qr"></div>
+<p class="sub">記録は、その子のスマホの中だけに残ります。このサイトにもどこにも、名前や隠し場所は送られません。</p>
+</div>
+</main>
+<script src="lib/qrcode.js"></script>
+<script>
+const norm = t => String(t || "").normalize("NFKC").replace(/[\s・.,、。-]/g, "").toLowerCase();
+const sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))).map(x => x.toString(16).padStart(2, "0")).join("");
+const xe = (s, k) => { const u = new TextEncoder().encode(s); let o = ""; for (let i = 0; i < u.length; i++) o += String.fromCharCode(u[i] ^ k.charCodeAt(i % k.length)); return btoa(o); };
+document.getElementById("mk").onclick = async () => {
+  const names = [...new Set(document.getElementById("nm").value.split(/\n/).map(norm).filter(Boolean))];
+  const pz = document.getElementById("pz").value.trim(), pl = document.getElementById("pl").value.trim(), g = +document.getElementById("gl").value;
+  if (!names.length || !pz || !pl){ alert("名前・ごほうび・隠し場所を入れてください。"); return; }
+  const arr = [];
+  for (const n of names){ const k = await sha("k|" + n); arr.push({ h:(await sha("et|" + n)).slice(0, 16), t:xe(pz, k), x:xe(pl, k), g }); }
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(arr)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const url = location.href.replace(/oya\.html.*$/, "index.html") + "?openExternalBrowser=1#g=" + b64;
+  document.getElementById("out").style.display = "block";
+  document.getElementById("cp").onclick = () => { navigator.clipboard.writeText(url).then(() => alert("コピーしました")); };
+  document.getElementById("ln").href = "https://line.me/R/msg/text/?" + encodeURIComponent(url);
+  const q = qrcode(0, "L"); q.addData(url); q.make(); document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 2 });
+  document.getElementById("out").scrollIntoView({ behavior: "smooth" });
+};
+</script>
+</body>
+</html>

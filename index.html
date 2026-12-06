@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script src="linefix.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#ff6f91"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英検トレーナー">
+<title>英検トレーナー（準2級・2級）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3a3530;--sub:#7a6f64;--paper:#fffdf8;--bg:#fff8ec;--line:#eadfcd;--mint:#d7f0e6;--peach:#ffe1cc;--lav:#e8e0f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Klee One","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:clamp(28px,7vw,40px);margin:8px 0 4px;line-height:1.2}
+p{margin:6px 0}
+.sub{color:var(--sub);font-size:15px}
+a.big{display:block;text-decoration:none;color:var(--ink);border:2px solid var(--line);border-radius:20px;padding:18px 20px;margin:14px 0;background:var(--paper)}
+a.big b{display:block;font-size:22px}
+a.big span{color:var(--sub);font-size:15px}
+a.m{background:var(--peach);border-color:#f1c9a8}
+a.r{background:var(--mint);border-color:#bfe3d3}
+a.b{background:#dbe8ff;border-color:#b8cdf3}
+a.v{background:linear-gradient(135deg,#d6f0fb,#fff3c4);border-color:#a9d8ef}
+a.g{background:#fff3c4;border-color:#f3c77a}
+a.k{background:#f3e6d8;border-color:#e0c9ad}
+a.l{background:#d9f5e3;border-color:#a9e2bd}
+.card{background:var(--lav);border-radius:16px;padding:14px 16px;margin-top:18px;font-size:15px}
+footer{text-align:center;color:var(--sub);font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>🎯 英検トレーナー</h1>
+<p class="sub">準2級・2級合格をめざす、ひとり練習用のアプリです。4級・3級の基礎からつみ上げます。記録は使っている端末の中だけに残ります。</p>
+<div id="gift"></div>
+<a class="big m" href="mensetsu.html"><b>🎤 面接トレーナー</b><span>二次試験の流れをまるごと練習。面接官の声に答える（5セット）</span></a>
+<a class="big r" href="renshu/index.html"><b>📝 筆記・リスニング</b><span>会話・単語と文法・語順・長文。答えはぜんぶ「選ぶ」か「タイルをタップ」</span></a>
+<a class="big v" href="voyage.html"><b>⛴️ 船の旅 <span id="vy" style="font-size:15px"></span></b><span>与那国島から海ぞいの町をめぐって、オーストラリアのケアンズへ。練習するほど船が進む</span></a>
+<a class="big b" href="battle.html"><b>⚔️ QRバトル</b><span>友達とQRコードを読み合って戦う。正解するほど陣地が広がって強くなる</span></a>
+<a class="big g" href="games/index.html"><b>🎮 ごほうびゲーム <span id="cc" style="font-size:16px"></span></b><span>野球・サッカーのスタジアム、ミニゲーム、映画、博物館…練習でためたコインで遊ぼう</span></a>
+<a class="big k" href="books/index.html"><b>📚 本だな</b><span>宇宙・深海・無人島・未来の物語…コインで開けて読もう（24冊）</span></a>
+<a class="big l" id="inv" target="_blank" rel="noopener"><b>📣 友達をさそう</b><span>LINEでこのアプリを送ろう。級がちがっても一緒に戦えるよ</span></a>
+<div class="card"><b>おすすめの使い方</b><br>平日は「筆記・リスニング」を1セット（5問）。週末は「面接トレーナー」を1セット。友達と会ったら「QRバトル」！まちがえたら「🔍 解き方チェック」で、単語・文法・解き方をたしかめよう。</div>
+<div id="gname"></div>
+</main>
+<footer><span style="font-size:13px">Ver 1.0</span><br><a href="oya.html" style="color:inherit">保護者の方へ（ごほうびの設定）</a><br>問題・英文・絵はすべてオリジナルです。検定の過去問ではありません。<br>音声：<a href="https://ondoku3.com/" target="_blank" rel="noopener">音読さん</a>（一部はブラウザの読み上げ）<br>QRコード：qrcode-generator（MIT）・jsQR（Apache-2.0）</footer>
+<script src="reward.js"></script>
+<script src="coin.js"></script>
+<script src="voyage.js"></script>
+<script>document.getElementById("gift").innerHTML = ET_GIFT.box(); ET_GIFT.nameBox("gname"); document.getElementById("cc").textContent = "🪙 " + ET_COIN.get(); document.getElementById("vy").textContent = "いま：" + ET_VOYAGE.PORTS[ET_VOYAGE.at()].ja.replace(/（.*）/, "");
+document.getElementById("inv").href = "https://line.me/R/msg/text/?" + encodeURIComponent("英語の練習アプリで、QRバトルしよう！ 正解するほど強くなるよ⚔️\n" + location.href.replace(/[#?].*$/, "").replace(/index\.html$/, "") + "?openExternalBrowser=1");</script>
+</body>
+</html>
