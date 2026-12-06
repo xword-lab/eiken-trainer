@@ -8,47 +8,82 @@
 <title>英検トレーナー（準2級・2級）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#3a3530;--sub:#7a6f64;--paper:#fffdf8;--bg:#fff8ec;--line:#eadfcd;--mint:#d7f0e6;--peach:#ffe1cc;--lav:#e8e0f7}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Klee One","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:24px 16px 40px}
-h1{font-size:clamp(28px,7vw,40px);margin:8px 0 4px;line-height:1.2}
-p{margin:6px 0}
-.sub{color:var(--sub);font-size:15px}
-a.big{display:block;text-decoration:none;color:var(--ink);border:2px solid var(--line);border-radius:20px;padding:18px 20px;margin:14px 0;background:var(--paper)}
-a.big b{display:block;font-size:22px}
-a.big span{color:var(--sub);font-size:15px}
-a.m{background:var(--peach);border-color:#f1c9a8}
-a.r{background:var(--mint);border-color:#bfe3d3}
-a.b{background:#dbe8ff;border-color:#b8cdf3}
-a.v{background:linear-gradient(135deg,#d6f0fb,#fff3c4);border-color:#a9d8ef}
-a.g{background:#fff3c4;border-color:#f3c77a}
-a.k{background:#f3e6d8;border-color:#e0c9ad}
-a.l{background:#d9f5e3;border-color:#a9e2bd}
-.card{background:var(--lav);border-radius:16px;padding:14px 16px;margin-top:18px;font-size:15px}
-footer{text-align:center;color:var(--sub);font-size:12px;padding:10px}
+:root{--ink:#24303f;--sub:#6b7a8c;--bg:#f3f7fb;--sh:0 6px 18px rgba(20,40,80,.12)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Klee One","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 30px}
+a{color:inherit}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.bar .t{font-weight:800;font-size:21px;flex:1;min-width:140px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border-radius:999px;padding:6px 12px;box-shadow:var(--sh);font-weight:700;font-size:15px;text-decoration:none}
+.scene{position:relative;width:100%;aspect-ratio:3/2;border-radius:22px;overflow:hidden;box-shadow:var(--sh);background:linear-gradient(#8ec9ff,#d9f0ff 60%,#7cc4e8 60%,#4fa6d6);display:block;text-decoration:none}
+.scene .bg{position:absolute;inset:0;background:center/cover no-repeat}
+.scene .label{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.93);border-radius:14px;padding:7px 14px;font-weight:800;box-shadow:var(--sh)}
+.scene .label small{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.scene .ship{position:absolute;right:4%;bottom:3%;width:34%;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 6px 5px rgba(0,0,0,.25))}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
+.card{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint{color:var(--sub);font-size:14px}
+.prog{height:12px;background:#e3ebf4;border-radius:99px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#3bb0e6,#2f7fd8);border-radius:99px}
+.btn{display:block;width:100%;padding:15px 16px;border-radius:16px;background:linear-gradient(#3b8ee6,#2368c4);color:#fff;font-weight:800;font-size:21px;box-shadow:0 4px 0 #174d93;margin:10px 0;text-decoration:none;text-align:center}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #174d93}
+.btn small{display:block;font-size:13px;font-weight:700;opacity:.92}
+.btn.green{background:linear-gradient(#4cc985,#25a05c);box-shadow:0 4px 0 #17703f}
+.btn.gold{background:linear-gradient(#ffd25e,#f0a919);color:#4a2f00;box-shadow:0 4px 0 #b97900}
+.scene{transition:width .45s ease,margin .45s ease}
+.scene.small{width:46%;margin:0 auto}
+.scene.small .label{font-size:12px;padding:4px 8px;left:6px;top:6px;border-radius:10px}
+.scene.small .label small{font-size:10px}
+.homegrid{display:grid;gap:12px;align-items:start}
+@media (min-width:760px){.homegrid{grid-template-columns:1.35fr 1fr}}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-top:6px}
+.tile{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 8px;text-align:center;font-weight:800;font-size:17px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-decoration:none;color:var(--ink)}
+.tile .ic{font-size:34px;line-height:1}
+.tile small{font-weight:600;color:var(--sub);font-size:12px}
+footer{text-align:center;color:var(--sub);font-size:12px;padding:16px 10px}
 </style>
 </head>
 <body>
 <main>
-<h1>🎯 英検トレーナー</h1>
-<p class="sub">準2級・2級合格をめざす、ひとり練習用のアプリです。4級・3級の基礎からつみ上げます。記録は使っている端末の中だけに残ります。</p>
-<div id="gift"></div>
-<a class="big m" href="mensetsu.html"><b>🎤 面接トレーナー</b><span>二次試験の流れをまるごと練習。面接官の声に答える（5セット）</span></a>
-<a class="big r" href="renshu/index.html"><b>📝 筆記・リスニング</b><span>会話・単語と文法・語順・長文。答えはぜんぶ「選ぶ」か「タイルをタップ」</span></a>
-<a class="big v" href="voyage.html"><b>⛴️ 船の旅 <span id="vy" style="font-size:15px"></span></b><span>与那国島から海ぞいの町をめぐって、オーストラリアのケアンズへ。練習するほど船が進む</span></a>
-<a class="big b" href="battle.html"><b>⚔️ QRバトル</b><span>友達とQRコードを読み合って戦う。正解するほど陣地が広がって強くなる</span></a>
-<a class="big g" href="games/index.html"><b>🎮 ごほうびゲーム <span id="cc" style="font-size:16px"></span></b><span>野球・サッカーのスタジアム、ミニゲーム、映画、博物館…練習でためたコインで遊ぼう</span></a>
-<a class="big k" href="books/index.html"><b>📚 本だな</b><span>宇宙・深海・無人島・未来の物語…コインで開けて読もう（24冊）</span></a>
-<a class="big l" id="inv" target="_blank" rel="noopener"><b>📣 友達をさそう</b><span>LINEでこのアプリを送ろう。級がちがっても一緒に戦えるよ</span></a>
-<div class="card"><b>おすすめの使い方</b><br>平日は「筆記・リスニング」を1セット（5問）。週末は「面接トレーナー」を1セット。友達と会ったら「QRバトル」！まちがえたら「🔍 解き方チェック」で、単語・文法・解き方をたしかめよう。</div>
+<div class="bar"><div class="t">🎯 英検トレーナー</div>
+<a class="chip" href="games/index.html" style="background:#fff7d6">🪙 <span id="cc">0</span><span style="background:#f0a919;color:#4a2f00;border-radius:99px;padding:1px 9px;font-size:13px;margin-left:4px">つかう</span></a>
+<span class="chip" id="tg">🎯 準2級</span></div>
 <div id="gname"></div>
+<div class="homegrid"><div>
+<a class="scene" href="voyage.html"><div class="bg" id="pbg"></div>
+<div class="label"><small id="pno"></small><span id="pja"></span></div>
+</a>
+<div class="card"><div class="row"><b id="nx"></b><span class="hint" id="nxn"></span></div>
+<div class="prog"><i id="pg"></i></div>
+<div class="hint" style="margin-top:6px">🧭 練習を2セットするごとに、次の港へ進むよ</div></div>
+</div><div>
+<button class="btn" id="go" style="margin-top:0;border:0;font-family:inherit;cursor:pointer">⛴️ 旅に出る<small>練習するほど、船が次の港へ進む</small></button>
+<div id="menu" style="display:none">
+<a class="btn" href="renshu/index.html#listen" style="margin-top:0">🎧 リスニング<small>第1部・第2部・第3部</small></a>
+<a class="btn green" href="renshu/index.html#read">📖 筆記<small>単語・文法・会話・長文</small></a>
+<a class="btn gold" href="mensetsu.html">🎤 面接<small>二次試験の流れをまるごと練習</small></a>
+</div>
+<div id="gift"></div>
+</div></div>
+<div style="text-align:center;margin-top:20px"><a class="chip" href="voyage.html" style="margin:4px;font-size:14px">⛴️ 船の旅（<span id="vy"></span>）</a> <a class="chip" href="battle.html" style="margin:4px;font-size:14px">⚔️ QRバトル</a></div>
 </main>
 <footer><span style="font-size:13px">Ver 1.0</span><br><a href="oya.html" style="color:inherit">保護者の方へ（ごほうびの設定）</a><br>問題・英文・絵はすべてオリジナルです。検定の過去問ではありません。<br>音声：<a href="https://ondoku3.com/" target="_blank" rel="noopener">音読さん</a>（一部はブラウザの読み上げ）<br>QRコード：qrcode-generator（MIT）・jsQR（Apache-2.0）</footer>
 <script src="reward.js"></script>
 <script src="coin.js"></script>
 <script src="voyage.js"></script>
-<script>document.getElementById("gift").innerHTML = ET_GIFT.box(); ET_GIFT.nameBox("gname"); document.getElementById("cc").textContent = "🪙 " + ET_COIN.get(); document.getElementById("vy").textContent = "いま：" + ET_VOYAGE.PORTS[ET_VOYAGE.at()].ja.replace(/（.*）/, "");
-document.getElementById("inv").href = "https://line.me/R/msg/text/?" + encodeURIComponent("英語の練習アプリで、QRバトルしよう！ 正解するほど強くなるよ⚔️\n" + location.href.replace(/[#?].*$/, "").replace(/index\.html$/, "") + "?openExternalBrowser=1");</script>
+<script>document.getElementById("gift").innerHTML = ET_GIFT.box(); ET_GIFT.nameBox("gname"); document.getElementById("cc").textContent = ET_COIN.get();
+(function(){ var V = ET_VOYAGE, a = V.at(), p = V.PORTS[a], n = V.PORTS[a + 1], left = V.toNext();
+ document.getElementById("pbg").style.backgroundImage = "url(" + V.img(p) + ")";
+ document.getElementById("pno").textContent = (a + 1) + "番目の港 / " + V.PORTS.length;
+ document.getElementById("pja").textContent = p.ja;
+ document.getElementById("vy").textContent = (a + 1) + " / " + V.PORTS.length + " 港";
+ document.getElementById("nx").textContent = n ? "次は " + n.ja.replace(/（.*）/, "") + " まで" : "ゴール！ ケアンズに着いた！";
+ document.getElementById("nxn").textContent = n ? "あと " + left + " セット" : "";
+ document.getElementById("pg").style.width = (n ? (V.PER - left) / V.PER * 100 : 100) + "%";
+ try { var t = (JSON.parse(localStorage.getItem("et_kyu_v1")) || {}).target; var L = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級" }; if (L[t]) document.getElementById("tg").textContent = "🎯 " + L[t]; } catch (e) {}
+})();
+document.getElementById("go").onclick = function(){ document.querySelector(".scene").classList.add("small"); this.style.display = "none"; document.getElementById("menu").style.display = "block"; };</script>
 </body>
 </html>

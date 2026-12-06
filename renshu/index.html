@@ -101,7 +101,7 @@ const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LV = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級" };
-const TARGETS = ["p2","2"];
+const TARGETS = ["5","4","3","p2","2"];
 const LV_ORDER = ["5","4","3","p2","2"];
 const COURSES = [
   { id:"L2", skill:"listen", name:"会話の返事を選ぶ", desc:"話しかけられたら、何て返す？", lv:["5","4","3","p2","2"] },
@@ -109,7 +109,7 @@ const COURSES = [
   { id:"L4", skill:"listen", name:"短い話を聞きとる", desc:"お知らせや話を聞いて答える", lv:["4","3","p2","2"] },
   { id:"R1", skill:"read", name:"単語・文法", desc:"（　）に合うことばを選ぶ", lv:["5","4","3","p2","2"] },
   { id:"R2", skill:"read", name:"会話の続き", desc:"会話を読んで、合う返事を選ぶ", lv:["5","4","3","p2","2"] },
-  { id:"R3", skill:"read", name:"語順を組み立てる", desc:"タイルをならべて英文を作る", lv:["5","4","3","p2","2"] },
+  { id:"R3", skill:"read", name:"語順を組み立てる（基礎）", desc:"タイルをならべて英文を作る", lv:["5","4","3","p2","2"] },
   { id:"R4", skill:"read", name:"読んで答える", desc:"お知らせ・メール・文章を読む", lv:["4","3","p2","2"] },
 ];
 
@@ -162,20 +162,22 @@ async function playSeq(list){ stopAll(); const tok = playToken;
   for (const [file, text, g, gap] of list){ if (tok !== playToken) return; await playOne(file, text, g, tok); await new Promise(r => setTimeout(r, gap ?? 450)); } }
 
 // ---------- 入口 ----------
+const MODE = (location.hash || "").slice(1); window.addEventListener("hashchange", () => location.reload());
 function home(){
   stopAll();
+  try { document.querySelector("header b").textContent = MODE === "listen" ? "🎧 リスニング" : MODE === "read" ? "📖 筆記" : "📝 筆記・リスニング"; } catch (e) {}
   const r = rec(), tg = TARGETS.includes(r.target) ? r.target : "p2";
   const allStars = COURSES.reduce((s, c) => s + c.lv.reduce((t, l) => t + (stat(c.id, l).best || 0), 0), 0), maxStars = COURSES.reduce((s, c) => s + c.lv.length * 3, 0);
   const dy = r.days || {}, streak = dy.last === today() || dy.last === yesterday() ? (dy.streak || 0) : 0;
   app.innerHTML = `<img class="cover" src="img/cover.webp" alt="" onerror="this.remove()">
   <div class="card row" style="justify-content:space-around;text-align:center;background:var(--hi)"><div><div style="font-size:26px;font-weight:900">⭐ ${allStars}<small style="font-size:14px"> / ${maxStars}</small></div><div class="sub">あつめた星</div></div><div><div style="font-size:26px;font-weight:900">🔥 ${streak}日</div><div class="sub">つづけた日数</div></div></div>
-  <div class="card"><h1>筆記・リスニング練習</h1>
+  <div class="card"><h1>${MODE === "listen" ? "🎧 リスニング" : MODE === "read" ? "📖 筆記" : "筆記・リスニング練習"}</h1>
   <p class="sub">準2級・2級合格をめざして、基礎からつみ上げる練習です。答えはぜんぶ「選ぶ」か「タイルをタップ」。記録はこの端末の中だけです。</p>
   <h2 style="margin-top:12px">目標の級</h2>
-  <div class="targets" style="grid-template-columns:repeat(2,minmax(0,1fr))">${TARGETS.map(l => `<button data-tg="${l}" class="${tg === l ? "sel" : ""}">${LV[l]}</button>`).join("")}</div>
+  <div class="targets" style="grid-template-columns:repeat(5,minmax(0,1fr))">${TARGETS.map(l => `<button data-tg="${l}" class="${tg === l ? "sel" : ""}">${LV[l]}</button>`).join("")}</div>
   <p class="sub">まずは<b>4級・3級の基礎</b>から（5級のむずかしめもあるよ）。下の級の単語は、文字のタイルをタップしてつづって答えます。</p></div>${window.ET_GIFT ? ET_GIFT.box() : ""}
-  <div class="card"><h2>🎧 聞く</h2><div class="courses">${COURSES.filter(c => c.skill === "listen").map(courseBtn).join("")}</div></div>
-  <div class="card"><h2>📖 読む・ならべる</h2><div class="courses">${COURSES.filter(c => c.skill === "read").map(courseBtn).join("")}</div></div>
+  ${MODE !== "read" ? `<div class="card" id="listen"><h2>🎧 聞く</h2><div class="courses">${COURSES.filter(c => c.skill === "listen").map(courseBtn).join("")}</div></div>` : ""}
+  ${MODE !== "listen" ? `<div class="card" id="read"><h2>📖 読む・ならべる</h2><div class="courses">${COURSES.filter(c => c.skill === "read").map(courseBtn).join("")}</div></div>` : ""}
   <p class="sub" style="text-align:center">本番の問題の形は、<a href="https://www.eiken.or.jp/eiken/exam/" target="_blank" rel="noopener">検定協会のページ</a>で見られます。</p>`;
   app.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { const r = rec(); r.target = b.dataset.tg; save(r); home(); });
   app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => levels(b.dataset.c));
@@ -185,11 +187,21 @@ function courseBtn(c){
   const done = c.lv.reduce((s, l) => s + stat(c.id, l).sets, 0), st = c.lv.reduce((s, l) => s + (stat(c.id, l).best || 0), 0);
   return `<button class="course ${c.skill}" data-c="${c.id}"><span>${c.name}<small>${c.desc}</small></span><span style="color:var(--sub);font-size:14px;white-space:nowrap">${done ? "★" + st + "/" + c.lv.length * 3 : "▶"}</span></button>`;
 }
+const PARTS = {
+  L2:{"5":"第1部","4":"第1部","3":"第1部","p2":"第1部","2":"本番にない形（基礎練習）"},
+  L3:{"5":"第2部","4":"第2部","3":"第2部","p2":"第2部","2":"第1部"},
+  L4:{"4":"第3部","3":"第3部","p2":"第3部","2":"第2部"},
+  R1:{"5":"大問1","4":"大問1","3":"大問1","p2":"大問1","2":"大問1"},
+  R2:{"5":"大問2","4":"大問2","3":"大問2","p2":"大問2","2":"本番にない形（基礎練習）"},
+  R3:{"5":"大問3","4":"大問3","3":"本番にない形（基礎練習）","p2":"本番にない形（基礎練習）","2":"本番にない形（基礎練習）"},
+  R4:{"4":"大問4","3":"大問3","p2":"大問3・4","2":"大問2・3"}
+};
+function partLabel(cid, l){ const p = (PARTS[cid] || {})[l]; return p ? (p.indexOf("本番") === 0 ? p : LV[l] + "　" + p) : ""; }
 function levels(cid){
   const c = COURSES.find(x => x.id === cid);
   app.innerHTML = `<div class="card"><h1>${c.name}</h1><p class="sub">${c.desc}</p>
   <h2 style="margin-top:10px">むずかしさを選ぼう</h2>
-  <div class="lvls">${c.lv.map(l => { const s = stat(cid, l); return `<button data-l="${l}"><span>${LV[l]}レベル</span><span style="color:#e0a400;letter-spacing:2px">${"★".repeat(s.best || 0)}${"☆".repeat(3 - (s.best || 0))}</span><small>${s.n ? `正解 ${s.ok}/${s.n}` : "まだ"}</small></button>`; }).join("")}</div>
+  <div class="lvls">${c.lv.map(l => { const s = stat(cid, l); return `<button data-l="${l}"><span>${LV[l]}レベル<small style="display:block;font-size:12px;color:#5a6b80">${partLabel(cid, l)}</small></span><span style="color:#e0a400;letter-spacing:2px">${"★".repeat(s.best || 0)}${"☆".repeat(3 - (s.best || 0))}</span><small>${s.n ? `正解 ${s.ok}/${s.n}` : "まだ"}</small></button>`; }).join("")}</div>
   <p style="margin-top:14px"><button id="bk">← コースを選びなおす</button></p></div>`;
   app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => start(cid, b.dataset.l));
   $("#bk").onclick = home;
