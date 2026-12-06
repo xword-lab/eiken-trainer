@@ -197,7 +197,17 @@ const PARTS = {
   R4:{"4":"大問4","3":"大問3","p2":"大問3・4","2":"大問2・3"}
 };
 function partLabel(cid, l){ const p = (PARTS[cid] || {})[l]; return p ? (p.indexOf("本番") === 0 ? p : LV[l] + "　" + p) : ""; }
-function levels(cid){
+/* 目標の級から自動でレベルを決める：目標の2つ下から始めて、星3つで次へ */
+function autoLevel(cid){
+  const c = COURSES.find(x => x.id === cid), tg = TARGETS.includes(rec().target) ? rec().target : "p2";
+  const ti = LV_ORDER.indexOf(tg), from = Math.max(0, ti - 2);
+  const ok = c.lv.filter(l => { const i = LV_ORDER.indexOf(l); return i >= from && i <= ti; });
+  const cand = ok.length ? ok : [c.lv[0]];
+  for (const l of cand) if ((stat(cid, l).best || 0) < 3) return l;
+  return cand[cand.length - 1];
+}
+function levels(cid){ return start(cid, autoLevel(cid)); }
+function levelsOld(cid){
   const c = COURSES.find(x => x.id === cid);
   app.innerHTML = `<div class="card"><h1>${c.name}</h1><p class="sub">${c.desc}</p>
   <h2 style="margin-top:10px">むずかしさを選ぼう</h2>
@@ -222,7 +232,7 @@ function start(cid, lv){
 }
 function header(){
   const dots = Array.from({ length: S.total }, (_, k) => `<i class="${S.res[k] === true ? "ok" : S.res[k] === false ? "ng" : k === S.n ? "now" : ""}"></i>`).join("");
-  return `<div class="bar"><span>${COURSES.find(c => c.id === S.cid).name}・${LV[S.lv]}</span><span class="dots">${dots}</span></div>`;
+  return `<div class="bar"><span>${COURSES.find(c => c.id === S.cid).name}<small style="display:block;font-size:12px;opacity:.8">${((PARTS[S.cid] || {})[S.lv] || "").replace(/（基礎練習）/, "")}</small></span><span class="dots">${dots}</span></div>`;
 }
 function show(){
   stopAll();
@@ -334,7 +344,7 @@ function showR1(it){
   }
   if (mode === "letters"){
     const letters = ans.replace(/\s/g, "").split("");
-    tilesQ(header() + `<div class="card"><p class="note">${LV[S.lv]}の単語は、つづりで答えよう</p><p class="qtext">（　）に入る単語を、文字をタップしてつづろう。</p><p class="sent en">${sentHTML(it.t)}</p><p class="sub"></p>`,
+    tilesQ(header() + `<div class="card"><p class="note">この単語は、つづりで答えよう</p><p class="qtext">（　）に入る単語を、文字をタップしてつづろう。</p><p class="sent en">${sentHTML(it.t)}</p><p class="sub"></p>`,
       letters, s => $(".sent").innerHTML = sentHTML(it.t, s), "", ok => fbR1(ok, it), ans);
     return;
   }
@@ -494,13 +504,13 @@ function result(){
   const dy = r.days || {}; if (dy.last !== today()){ dy.streak = dy.last === yesterday() ? (dy.streak || 0) + 1 : 1; dy.last = today(); } r.days = dy; save(r);
   const msg = rate === 1 ? "パーフェクト！次のレベルにも挑戦してみよう。" : rate >= .6 ? "いい調子！まちがえたところをもう一度聞いてみよう。" : "だいじょうぶ。何回もやると、聞こえる英語がふえていくよ。";
   const ci = COURSES.find(c => c.id === S.cid), li = ci.lv.indexOf(S.lv), nextLv = ci.lv[li + 1];
-  app.innerHTML = `<div class="card" style="text-align:center"><h1>${ci.name}・${LV[S.lv]}</h1>
-  <p class="stars" style="color:#e0a400">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</p><p class="big">${S.ok} / ${S.n}</p>${newBest ? `<p class="note" style="font-size:17px">🎉 ${LV[S.lv]}レベルの星が ${stars} こになった！</p>` : ""}<p>${msg}</p><p class="sub">🔥 ${dy.streak}日つづけて練習中</p>
+  app.innerHTML = `<div class="card" style="text-align:center"><h1>${ci.name}</h1>
+  <p class="stars" style="color:#e0a400">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</p><p class="big">${S.ok} / ${S.n}</p>${newBest ? `<p class="note" style="font-size:17px">🎉 星が ${stars} こになった！</p>` : ""}<p>${msg}</p><p class="sub">🔥 ${dy.streak}日つづけて練習中</p>
   <p class="sub">🪙 コイン：<b>${window.ET_COIN ? ET_COIN.get() : 0}</b>（<a href="../games/index.html">ゲームで使う</a>）</p>
   <p class="sub">このレベルの合計：${s.ok} / ${s.n} 問正解（${s.sets}回目）</p>${window.ET_GIFT ? ET_GIFT.box() : ""}
-  <div class="row" style="justify-content:center;margin-top:10px"><button class="main" id="again">もう一度</button>${stars === 3 && nextLv ? `<button id="up">${LV[nextLv]}レベルへ ▶</button>` : ""}<button id="hm">コースを選ぶ</button></div></div>`;
+  <div class="row" style="justify-content:center;margin-top:10px"><button class="main" id="again">つづける</button>${stars === 3 && nextLv ? `<button id="up">次のステージへ ▶</button>` : ""}<button id="hm">コースを選ぶ</button></div></div>`;
   { const arr = window.ET_VOYAGE && ET_VOYAGE.newArrival(); if (arr){ ET_COIN.add(5, "港に到着"); app.insertAdjacentHTML("afterbegin", `<div class="card" style="text-align:center;background:linear-gradient(135deg,#d6f0fb,#fff3c4)"><div style="font-size:40px">⛴️⚓</div><b style="font-size:20px">${arr.ja}に着いた！</b><p class="en" style="margin:6px 0">${arr.say}</p><a href="../voyage.html">港のカードを見る ▶</a></div>`); } }
-  $("#again").onclick = () => start(S.cid, S.lv);
+  $("#again").onclick = () => start(S.cid, autoLevel(S.cid));
   $("#up")?.addEventListener("click", () => start(S.cid, nextLv));
   $("#hm").onclick = home;
   window.scrollTo(0, 0);
