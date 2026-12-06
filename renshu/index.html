@@ -172,7 +172,7 @@ function home(){
   app.innerHTML = `<img class="cover" src="img/cover.webp" alt="" onerror="this.remove()">
   <div class="card row" style="justify-content:space-around;text-align:center;background:var(--hi)"><div><div style="font-size:26px;font-weight:900">⭐ ${allStars}<small style="font-size:14px"> / ${maxStars}</small></div><div class="sub">あつめた星</div></div><div><div style="font-size:26px;font-weight:900">🔥 ${streak}日</div><div class="sub">つづけた日数</div></div></div>
   <div class="card"><h1>${MODE === "listen" ? "🎧 リスニング" : MODE === "read" ? "📖 筆記" : "筆記・リスニング練習"}</h1>
-  <p class="sub">準2級・2級合格をめざして、基礎からつみ上げる練習です。答えはぜんぶ「選ぶ」か「タイルをタップ」。記録はこの端末の中だけです。</p>
+  <p class="sub">目標の級の合格をめざして、基礎からつみ上げる練習です。答えはぜんぶ「選ぶ」か「タイルをタップ」。記録はこの端末の中だけです。</p>
   <h2 style="margin-top:12px">目標の級</h2>
   <div class="targets" style="grid-template-columns:repeat(5,minmax(0,1fr))">${TARGETS.map(l => `<button data-tg="${l}" class="${tg === l ? "sel" : ""}">${LV[l]}</button>`).join("")}</div>
   <p class="sub">まずは<b>4級・3級の基礎</b>から（5級のむずかしめもあるよ）。下の級の単語は、文字のタイルをタップしてつづって答えます。</p></div>${window.ET_GIFT ? ET_GIFT.box() : ""}
