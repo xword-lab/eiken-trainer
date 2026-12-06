@@ -5,7 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1f4e78"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英検トレーナー">
-<title>英検トレーナー（準2級・2級）</title>
+<title>英検トレーナー（5級〜2級）</title>
+<meta name="description" content="英検5級〜2級の練習アプリ。リスニング・筆記・面接。">
+<meta property="og:title" content="英検トレーナー（5級〜2級）">
+<meta property="og:description" content="英検5級〜2級の練習アプリ。リスニング・筆記・面接。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#24303f;--sub:#6b7a8c;--bg:#f3f7fb;--sh:0 6px 18px rgba(20,40,80,.12)}
@@ -58,7 +61,8 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:16px 10px}
 <main>
 <div class="bar"><div class="t">🎯 英検トレーナー</div>
 <a class="chip" href="games/index.html" style="background:#fff7d6">🪙 <span id="cc">0</span><span style="background:#f0a919;color:#4a2f00;border-radius:99px;padding:1px 9px;font-size:13px;margin-left:4px">つかう</span></a>
-<span class="chip" id="tg">🎯 準2級</span></div>
+<button class="chip" id="tg" style="border:0;font-family:inherit;cursor:pointer">🎯 準2級 ▾</button></div>
+<div id="tgp" class="card" style="display:none;margin-top:0"><b>目標の級をえらぼう</b><div id="tgb" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px"></div></div>
 <div id="gname"></div>
 <div class="homegrid"><div>
 <a class="scene" href="voyage.html"><div class="bg" id="pbg"></div>
@@ -90,10 +94,18 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:16px 10px}
  document.getElementById("nx").textContent = n ? "次は " + n.ja.replace(/（.*）/, "") + " まで" : "ゴール！ ケアンズに着いた！";
  document.getElementById("nxn").textContent = n ? "あと " + left + " セット" : "";
  document.getElementById("pg").style.width = (n ? (V.PER - left) / V.PER * 100 : 100) + "%";
- try { var t = (JSON.parse(localStorage.getItem("et_kyu_v1")) || {}).target; var L = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級" }; if (L[t]) document.getElementById("tg").textContent = "🎯 " + L[t]; } catch (e) {}
+ var L = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級" }, K = "et_kyu_v1";
+ var rd = function(){ try{ return JSON.parse(localStorage.getItem(K)) || {}; }catch(e){ return {}; } };
+ var show = function(){ var t = rd().target; document.getElementById("tg").textContent = "🎯 " + (L[t] || "準2級") + " ▾";
+  document.getElementById("tgb").innerHTML = ["5","4","3","p2","2"].map(function(k){ return '<button data-k="' + k + '" style="padding:10px 0;border-radius:12px;border:2px solid ' + ((t || "p2") === k ? "#2368c4;background:#e8f1ff" : "#dfe6ee;background:#fff") + ';font-family:inherit;font-weight:700;font-size:15px">' + L[k] + '</button>'; }).join(""); };
+ show();
+ document.getElementById("tg").onclick = function(){ var p = document.getElementById("tgp"); p.style.display = p.style.display === "none" ? "block" : "none"; };
+ document.getElementById("tgb").onclick = function(e){ var k = e.target.getAttribute("data-k"); if (!k) return; var r = rd(); r.target = k; try{ localStorage.setItem(K, JSON.stringify(r)); }catch(x){} show(); document.getElementById("tgp").style.display = "none"; };
 })();
 (function(){ var V = ET_VOYAGE, p = V.PORTS[V.at()], sp = document.getElementById("splash");
+ var seen = false; try{ seen = sessionStorage.getItem("et_splash") === "1"; }catch(e){}
+ if (seen){ sp.remove(); var f0 = new Image(); f0.onerror = function(){ document.getElementById("pbg").style.backgroundImage = "url(img/voyage/yonaguni.webp)"; }; f0.src = V.img(p); return; }
  var im = new Image(); im.onload = function(){ sp.style.backgroundImage = "url(" + V.img(p) + ")"; }; im.onerror = function(){ var f = "img/voyage/yonaguni.webp"; sp.style.backgroundImage = "url(" + f + ")"; document.getElementById("pbg").style.backgroundImage = "url(" + f + ")"; }; im.src = V.img(p); document.getElementById("sport").textContent = "いま：" + p.ja;
- document.getElementById("sgo").onclick = function(){ sp.style.transition = "opacity .35s"; sp.style.opacity = "0"; setTimeout(function(){ sp.remove(); }, 350); }; })();</script>
+ document.getElementById("sgo").onclick = function(){ try{ sessionStorage.setItem("et_splash", "1"); }catch(e){} sp.style.transition = "opacity .35s"; sp.style.opacity = "0"; setTimeout(function(){ sp.remove(); }, 350); }; })();</script>
 </body>
 </html>

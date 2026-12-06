@@ -92,6 +92,7 @@
       if (on() || done){ el.innerHTML = ""; return; }
       el.innerHTML = '<div class="gname">🔑 下の名前を、ひらがなで入れてね<br><input id="gnm" autocomplete="off"><button id="gok">OK</button><div id="gmsg" style="font-size:14px;margin-top:6px"></div></div>';
       var go = async function(){ var v = document.getElementById("gnm"), n = norm(v.value); v.value = ""; if (!n) return;
+        if ((await sha("m|" + n)).slice(0, 16) === "fea5e29b9a246cb1"){ try{ localStorage.setItem("et_master", localStorage.getItem("et_master") === "1" ? "0" : "1"); }catch(e){} document.getElementById("gmsg").textContent = localStorage.getItem("et_master") === "1" ? "🔓 先生モード：ぜんぶ開きます（もう一度入れると元にもどる）" : "先生モードを終わりました"; return; }
         try{ localStorage.setItem("et_gname_done", "1"); }catch(e){}
         var h = (await sha("et|" + n)).slice(0, 16), l = list();
         for (var i = 0; i < l.length; i++) if (l[i].h === h){ ls(GK, { h:h, k:await sha("k|" + n) }); location.reload(); return; }
