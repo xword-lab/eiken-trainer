@@ -1,5 +1,12 @@
 const TRACKS = [
   {
+    "title": "窓をひらく朝",
+    "file": "morning-window.mp3",
+    "cover": "morning-window.webp",
+    "seconds": 249,
+    "instrumental": false
+  },
+  {
     "title": "ミラクルは、これから",
     "file": "song01.mp3",
     "cover": "song01.webp",
